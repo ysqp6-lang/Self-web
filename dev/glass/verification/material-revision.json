@@ -1,0 +1,108 @@
+{
+  "drawVsNoGlass": {
+    "cases": 120,
+    "detection": "changed pixels in 240x140 capture, RGB sum difference >12, min/max over both environments and 5 angles",
+    "minMax": {
+      "low/assembly": [
+        2871,
+        7825
+      ],
+      "low/hybrid": [
+        1752,
+        5685
+      ],
+      "low/optical": [
+        948,
+        3537
+      ],
+      "low/fracture": [
+        1799,
+        2105
+      ],
+      "medium/assembly": [
+        2858,
+        7799
+      ],
+      "medium/hybrid": [
+        1738,
+        5647
+      ],
+      "medium/optical": [
+        945,
+        3530
+      ],
+      "medium/fracture": [
+        1781,
+        2097
+      ],
+      "high/assembly": [
+        2866,
+        7787
+      ],
+      "high/hybrid": [
+        1739,
+        5618
+      ],
+      "high/optical": [
+        940,
+        3538
+      ],
+      "high/fracture": [
+        1771,
+        2069
+      ]
+    }
+  },
+  "webkit": {
+    "engine": "local macOS WKWebView",
+    "errors": [],
+    "tested": [
+      "assembly",
+      "fluted",
+      "wave",
+      "optical",
+      "hybrid",
+      "fracture"
+    ]
+  },
+  "playback": {
+    "pausedAt": 18,
+    "endedAt": 100,
+    "idleFrames": [
+      1335,
+      1335
+    ],
+    "replay": true,
+    "scrub": true
+  },
+  "fractureMetrics": {
+    "frameCount": 1367,
+    "lastFrameMs": 0.7,
+    "memory": {
+      "geometries": 10,
+      "textures": 4
+    },
+    "quality": "medium",
+    "renderer": {
+      "calls": 7,
+      "frame": 6196,
+      "lines": 18,
+      "points": 0,
+      "triangles": 4482
+    },
+    "resolution": [
+      1751,
+      970
+    ],
+    "triangles": 4472
+  },
+  "errors": [],
+  "mobileEmulation": {
+    "errors": [],
+    "playDisabled": true,
+    "quality": "low",
+    "scroll": 390,
+    "scrub": "42",
+    "width": 390
+  }
+}

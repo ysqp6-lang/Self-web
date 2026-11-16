@@ -2,7 +2,7 @@
 
 杨添富（Kysoul）的公开个人网站：**https://kysoul.me**
 
-原生 HTML + CSS + 一点点 JavaScript 的静态多页站点，没有构建步骤，没有运行时依赖，
+原生 HTML、CSS 和 JavaScript 的静态多页站点，首页按需加载本地 Three.js 模块，采用无构建步骤的静态目录，
 正式托管目标是 GitHub Pages（分支根目录发布，`CNAME` 为 `kysoul.me`）。
 
 ---
@@ -22,43 +22,43 @@ python3 -m http.server 4173 --bind 127.0.0.1
 
 ## 页面
 
+站点是一本作品集：首页就是作品陈列，每件作品一个独立页面。
+
 | 路径 | 内容 |
 |---|---|
-| `/index.html` | 首页：品牌、一句介绍、自摄全景、精选作品、关于、联系方式 |
-| `/about.html` | 我是谁、关注什么、这个网站怎么做的 |
-| `/resume.html` | 教育经历、项目经历、技能；附图片版与打印入口 |
-| `/resume-print.html` | 打印 / 导出 PDF 用的干净版本（`noindex`） |
-| `/work.html` | 作品：kysoul.me 系统、Godot 起步项目 |
-| `/work/eclipse.html` | 两个原创特效的可选交互演示（日食加载动画、涡流着色器） |
-| `/contact.html` | 联系方式与联系用途 |
+| `/index.html` | 首页：封面（巨型品牌字压在自摄全景上，带涡流特效）→ 往下滚，K 居中，余下字母沿内圈绕行、裂成玻璃，四件作品沿外圈轮流停靠 → 简短的关于、页脚邮箱 |
+| `/work/eclipse.html` | 作品 01 · 日食加载动画（可直接全屏播放） |
+| `/work/vortex.html` | 作品 02 · 涡流像素化着色器（可直接交互） |
+| `/legacy/index.html` | 作品 03 · **2025 版封面存档**：旧版的完整实现（日食加载、涡流着色器、曲线 SVG 导航） |
+| `/work/fuji.html` | 作品 04 · 富士山全景（摄影） |
 | `/404.html` | 自定义 404 |
-| `/legacy/index.html` | **2025 版封面存档**：旧版的完整实现（日食加载、涡流着色器、曲线 SVG 导航），点进去才加载 |
 
-旧地址 `/about.html`、`/resume.html`、`/work.html`、`/contact.html` 保持原样可访问。
+原来的 `/about.html`、`/resume.html`、`/work.html`、`/contact.html` 与 `/push/` 已移除。
 
 ## 目录
 
 ```
-css/            tokens.css（设计变量）· base.css（重置/站头尾）· home.css · page.css · showcase.css
-js/             showcase.js（只有特效演示页用）
-fonts/          Blanquotey.woff（自托管，仅用于品牌字与演示画面）
+css/            tokens.css（设计变量）· base.css（重置/站头尾）· home.css（首页）· page.css（作品页/404）· showcase.css（演示台）
+js/             parallax.js（全站视差滚动）· home.js（首页封面涡流）· orbit.js / orbit-gallery.js（字母、玻璃和作品展厅）——三者都是渐进增强
+                showcase.js（日食与涡流两个作品页共用）
+fonts/          Blanquotey.woff（自托管，仅用于品牌字）
 assets/photos/  响应式派生图（AVIF/WebP/JPEG，960/1600/2400 三档）+ OG 封面
-assets/resume/  简历图片派生图（900/1200/1400 三档）
+assets/works/   作品陈列用的封面图（日食、涡流、2025 版封面的实际运行截图）
 assets/favicon/ 图标与 site.webmanifest
-tools/          build-images.py：从站外原图生成上面的派生图
-legacy/         旧版封面存档（基线 5cee5de 原样导出；只把两张原图换成派生图，加 noindex 与返回入口）
+tools/          build-images.py：从站外原图生成 assets/photos 的派生图
+legacy/         旧版封面存档（基线 5cee5de 原样导出；只把原图换成派生图，加 noindex 与返回入口）
 ```
 
 ## 图片派生
 
-原始素材（91.6 MB 的全景原图、5.3 MB 的简历原图）**不在仓库工作树里**，也不在发布产物里。
+原始素材（91.6 MB 的全景原图）**不在仓库工作树里**，也不在发布产物里。
 它们保存在仓库之外的 `../_materials/originals/`，同时永久保留在基线提交 `5cee5de` 中。
 
 重新生成站点用的图片：
 
 ```bash
 python3 -c "import PIL; print(PIL.__version__)"   # 需要 Pillow >= 11.3（AVIF 写入）
-python3 tools/build-images.py                     # 写入 assets/photos 与 assets/resume
+python3 tools/build-images.py                     # 写入 assets/photos
 python3 tools/build-images.py --report            # 只打印尺寸清单，不写文件
 ```
 
@@ -66,15 +66,21 @@ python3 tools/build-images.py --report            # 只打印尺寸清单，不�
 
 ## 设计原则（给未来的自己）
 
-- **封面是封面，内页是内页**：首页顶端纯黑渐隐到纸白（`--cover-gradient`，线性光插值 + smoothstep），
-  站头在首页常驻深色，与封面顶端同色，接缝不可见。
-- **旧版不删除**：旧站原样存进 `legacy/`，首页完全不引用它；想看旧版只有两个入口（页脚与特效页）。
-- **内容先行**：品牌、介绍、导航必须直接存在于 HTML，不依赖脚本或 WebGL 才可见。
-- **特效可选**：日食与涡流只在 `/work/eclipse.html` 里由点击触发，不进首屏、不阻塞阅读。
-- **图片按需**：所有照片走 `<picture>` + `srcset` + 明确的 `width/height`，非首屏一律 `loading="lazy"`。
-- **系统字体优先**：正文用系统字体栈，只有品牌字自托管。
-- **可访问性下限**：导航字号 ≥16px、点击区 ≥44px、键盘焦点可见、对比度 ≥4.5:1、尊重 `prefers-reduced-motion`。
-- **不引入框架**：改视觉用原生 CSS；将来要加 Blog/Gallery 再评估迁移（见 `../docs/02-设计与技术说明.md`）。
+- **只有一个大字**：首页的大字只留给封面的 Kysoul，其余标题用系统无衬线的普通字号（不用宋体）；
+  展厅随滚动从暖白经过灰紫，逐渐进入夜色。不跟随系统深色。
+- **视差滚动**：给元素写 `data-speed`，`js/parallax.js` 只写一个 CSS 变量 `--py`，由样式决定怎么位移。
+  封面里字比照片走得慢；作品图在自己的框里滑动，文字以另一个速度漂移。开启「减少动态效果」时不运行。
+- **封面**：巨型 Kysoul 字撑满视口宽度、下缘压进照片，用 `mix-blend-mode: difference` 在雪、天空和山体上自动反色。
+- **滚动展厅**沿用原有标题、山景和四个作品链接。K 从字标脱离居中，其他字母绕内圈下行，从原字轮廓的不规则断口散成玻璃。四件作品沿外圈先后靠近，在画面中央各停留一段滚动距离。玻璃、作品图、字母共享三维深度，玻璃采样一次背景捕获。作品的标题与可点击区域随图像投影定位，键盘聚焦会把对应作品带到面前。
+- **静态和低动态模式**保留原生作品网格。展厅只在滚动、尺寸或可见状态改变时更新，窄屏减少玻璃层数并降低渲染分辨率。
+- 关键滚动位置的实拍与窄屏对照见 [首页验收画面](./dev/home-review/index.html)。材质单项与参数见 [玻璃实验室](./dev/glass/index.html)。
+- **内容先行**：品牌、介绍、作品必须直接存在于 HTML，不依赖脚本或 WebGL 才可见。
+- **特效是渐进增强**：首页封面的涡流（`js/home.js`）只在有鼠标、WebGL 可用且未开启「减少动态效果」时启用；
+  日食与完整涡流在各自的作品页里由点击触发。
+- **图片按需**：照片走 `<picture>` + `srcset` + 明确的 `width/height`，作品页的非首屏图片 `loading="lazy"`
+  （首页螺旋上的四张缩略图在固定定位的场景里，懒加载会来不及，所以直接加载）。
+- **可访问性下限**：点击区 ≥44px、键盘焦点可见、对比度 ≥4.5:1、尊重 `prefers-reduced-motion`。
+- **不引入框架**：原生 HTML + CSS + 少量 JavaScript，没有构建步骤。
 
 ## 发布
 

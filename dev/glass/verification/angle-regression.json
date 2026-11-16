@@ -1,0 +1,296 @@
+{
+  "description": "Same pose after camera changes vs fresh render targets; pixels with summed RGB delta >12",
+  "beforeFix": {
+    "mediumDarkYawAndChangedPixels": [
+      [
+        -1.1,
+        0
+      ],
+      [
+        -0.75,
+        17755
+      ],
+      [
+        -0.4,
+        16799
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.75,
+        21669
+      ],
+      [
+        1.1,
+        2135
+      ]
+    ]
+  },
+  "afterFix": {
+    "errors": [],
+    "memory": {
+      "geometries": 11,
+      "textures": 7
+    },
+    "results": [
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "low",
+        "yaw": 1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "low",
+        "yaw": 1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "medium",
+        "yaw": 1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "medium",
+        "yaw": 1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": false,
+        "quality": "high",
+        "yaw": 1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": -1.1
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": -0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": -0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": 0
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": 0.4
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": 0.75
+      },
+      {
+        "changedPixels": 0,
+        "dark": true,
+        "quality": "high",
+        "yaw": 1.1
+      }
+    ]
+  }
+}

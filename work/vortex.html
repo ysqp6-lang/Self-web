@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>涡流像素化着色器 · Kysoul</title>
+    <meta name="description" content="鼠标驱动的 GLSL 涡流像素化着色器：画面被切成像素格，随指针的位移与速度被推开。这里可以直接上手。">
+    <link rel="canonical" href="https://kysoul.me/work/vortex.html">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#faf8f3">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Kysoul">
+    <meta property="og:title" content="涡流像素化着色器 · Kysoul">
+    <meta property="og:description" content="鼠标驱动的 GLSL 涡流像素化着色器：画面被切成像素格，随指针的位移与速度被推开。这里可以直接上手。">
+    <meta property="og:url" content="https://kysoul.me/work/vortex.html">
+    <meta property="og:image" content="https://kysoul.me/assets/photos/kysoul-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+    <link rel="shortcut icon" href="../assets/favicon/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="../assets/favicon/site.webmanifest">
+
+    <link rel="preload" href="../fonts/Blanquotey.woff" as="font" type="font/woff" crossorigin>
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/page.css">
+    <link rel="stylesheet" href="../css/showcase.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a class="wordmark" href="../index.html">Kysoul</a>
+            <nav class="site-nav" aria-label="主导航">
+                <a href="../index.html#works" aria-current="page">作品</a>
+                <a href="../index.html#about">关于</a>
+                <a href="mailto:1613609692@qq.com">写信</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+        <article>
+            <header class="shell work-head">
+                <p class="kicker"><a href="../index.html#works">← 全部作品</a>　·　02 / 04</p>
+                <h1 data-speed="0.16" data-origin="top">涡流像素化着色器</h1>
+                <p class="sub">一张照片和一行大字被切成像素格。指针划过的地方，像素像水面一样被推开，停下后慢慢复原。</p>
+                <dl class="facts">
+                    <div><dt>类型</dt><dd>实时着色器</dd></div>
+                    <div><dt>技术</dt><dd>WebGL · GLSL 片元着色器</dd></div>
+                    <div><dt>时间</dt><dd>2025</dd></div>
+                </dl>
+            </header>
+
+            <div class="shell">
+                <div class="stage" id="stage">
+                    <picture>
+                        <source type="image/avif"
+                                srcset="../assets/photos/fujim-960.avif 960w,
+                                    ../assets/photos/fujim-1600.avif 1600w,
+                                    ../assets/photos/fujim-2400.avif 2400w"
+                                sizes="(max-width: 82rem) 100vw, 82rem">
+                        <source type="image/webp"
+                                srcset="../assets/photos/fujim-960.webp 960w,
+                                    ../assets/photos/fujim-1600.webp 1600w,
+                                    ../assets/photos/fujim-2400.webp 2400w"
+                                sizes="(max-width: 82rem) 100vw, 82rem">
+                        <img class="stage-poster" id="stage-poster" decoding="async" src="../assets/photos/fujim-1600.jpg"
+                             srcset="../assets/photos/fujim-960.jpg 960w,
+                                    ../assets/photos/fujim-1600.jpg 1600w,
+                                    ../assets/photos/fujim-2400.jpg 2400w"
+                             sizes="(max-width: 82rem) 100vw, 82rem"
+                             width="1600" height="548"
+                             alt="富士山全景，涡流着色器的底图。">
+                    </picture>
+                    <p class="stage-notice" id="stage-notice" hidden></p>
+                </div>
+
+                <div class="stage-toolbar" id="stage-toolbar">
+                    <button class="btn" type="button" id="vortex-toggle" disabled>开启涡流</button>
+                    <p class="stage-status" id="stage-status" role="status" aria-live="polite">
+                        点「开启涡流」，再把指针（或手指）移到画面上。
+                    </p>
+                </div>
+
+                <noscript>
+                    <p class="placeholder-note">
+                        <strong>JavaScript 已关闭。</strong>
+                        这个作品是纯前端的交互效果，需要脚本才能运行；上面是它的静态底图。
+                    </p>
+                </noscript>
+
+                <div class="work-body prose">
+                    <p>
+                        它原本是 2025 版封面的背景：整屏的照片与 Kysoul 字样，随鼠标实时扭曲。
+                        最初用 Three.js 写成，后来改写成了原生 WebGL，不再依赖任何第三方库。
+                    </p>
+                    <p>
+                        首页封面上跑的是同一个思路的加强版——位移更大，移动得快时像素还会塌缩成马赛克。
+                    </p>
+                </div>
+
+                <div class="notes">
+                    <section>
+                        <h2>像素格</h2>
+                        <ul>
+                            <li>屏幕切成 40×40 的格子，每格取中心点算到指针的距离</li>
+                            <li>距离越近，采样偏移越强</li>
+                        </ul>
+                    </section>
+                    <section>
+                        <h2>位移</h2>
+                        <ul>
+                            <li>偏移方向取指针位移的相反方向，于是像被推开的水面</li>
+                            <li>由位移量、速度差与缓动因子共同驱动</li>
+                        </ul>
+                    </section>
+                    <section>
+                        <h2>按需渲染</h2>
+                        <ul>
+                            <li>指针停下后偏移收敛为 0，渲染也随之停帧，不空转</li>
+                            <li>DPR 上限 2、纹理按 1.5 倍生成，避免高分屏上的无谓开销</li>
+                            <li>WebGL 不可用时回退成静态照片</li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <div class="shell">
+            <nav class="work-nav" aria-label="其他作品">
+                <a href="./eclipse.html"><span class="kicker">← 上一件</span><span class="name">日食加载动画</span></a>
+                <a href="./../legacy/index.html"><span class="kicker">下一件 →</span><span class="name">2025 版封面</span></a>
+            </nav>
+            </div>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell">
+            <p class="kicker">写信给我</p>
+            <a class="footer-mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+            <p class="footer-note">对这些作品、前端视觉或 WebGL 有想法，直接发邮件就行，我基本都会回。</p>
+            <div class="footer-base">
+                <p>© 2026 Kysoul · 杨添富</p>
+                <ul class="footer-links">
+                    <li><a href="../index.html#works">作品</a></li>
+                    <li><a href="../index.html#about">关于</a></li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/parallax.js" defer></script>
+    <script src="../js/showcase.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Kysoul — Glass Studies</title>
+  <link rel="icon" href="../../assets/favicon/favicon.ico">
+  <link rel="stylesheet" href="./preview.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="../../index.html">Kysoul<span>®</span></a>
+    <div class="project-label">MATERIAL EXPLORATIONS <span>—</span> 001 / GLASS</div>
+    <span class="dev-label"><i></i> 独立材质预览</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">光穿过，空间留下。</p><h1>Studies in glass<span>.</span></h1></div>
+      <p class="intro-note">观察厚度、曲面与图像之间的关系。</p>
+    </section>
+    <section class="studio" aria-label="三维玻璃工作室">
+      <div class="viewport" id="viewport">
+        <canvas id="scene" aria-label="可拖动旋转的三维玻璃场景" tabindex="0"></canvas>
+        <div class="stage-heading"><span id="scene-number">STUDY 04</span><span id="scene-title">空间组合 / Assembly</span></div>
+        <div class="stage-bottom"><span id="environment-label">WARM WHITE · STUDIO LIGHT</span><span>拖动旋转视角 <b>↗</b> 滚轮缩放</span></div>
+        <div id="fracture-controls" hidden>
+          <button type="button" id="fracture-play">播放裂解</button>
+          <input id="fracture-progress" type="range" min="0" max="100" value="0" aria-label="字母裂解进度">
+          <output id="fracture-stage" for="fracture-progress">完整字形</output>
+        </div>
+        <div id="loading" role="status">正在准备玻璃与光线…</div>
+        <div id="failure" role="alert" hidden>当前浏览器无法创建三维场景。请在支持 WebGL 2 的桌面浏览器中打开。</div>
+      </div>
+      <aside class="controls" aria-label="材质控制">
+        <div class="control-heading"><span>观察台</span><span>01—06</span></div>
+        <div class="studies" role="group" aria-label="选择玻璃类型">
+          <button data-study="fluted"><span>01</span><div>Fluted<small>瓦楞玻璃</small></div><b>↗</b></button>
+          <button data-study="wave"><span>02</span><div>Wave<small>波浪玻璃</small></div><b>↗</b></button>
+          <button data-study="optical"><span>03</span><div>Optical<small>切面透镜</small></div><b>↗</b></button>
+          <button data-study="assembly" class="active" aria-pressed="true"><span>04</span><div>Assembly<small>空间组合</small></div><b>↗</b></button>
+          <button data-study="hybrid"><span>05</span><div>Folded Reed<small>波纹瓦楞</small></div><b>↗</b></button>
+          <button data-study="fracture"><span>06</span><div>Fracture<small>字母裂解</small></div><b>↗</b></button>
+        </div>
+        <div class="control-section"><label>环境 <span>ENVIRONMENT</span></label><div class="segmented"><button data-theme="light" class="active" aria-pressed="true">◐ 明亮</button><button data-theme="dark">◑ 暗色</button></div></div>
+        <div class="control-section"><label>观察角度 <span>VIEW</span></label><div class="segmented"><button data-view="front" class="active" aria-pressed="true">正视</button><button data-view="angle">倾斜</button><button data-view="edge">侧面</button></div></div>
+        <div class="control-section sliders">
+          <label for="strength">折射强度 <output id="strength-value">1.00</output></label><input id="strength" type="range" min="0" max="1.6" step=".02" value="1">
+          <label for="form">表面起伏 <output id="form-value">1.00</output></label><input id="form" type="range" min="0" max="1.7" step=".02" value="1">
+          <details><summary>更多材质参数 <span>+</span></summary>
+            <label for="density">瓦楞密度 <output id="density-value">24</output></label><input id="density" type="range" min="10" max="38" step="1" value="24">
+            <label for="frequency">波浪频率 <output id="frequency-value">2.10</output></label><input id="frequency" type="range" min=".8" max="3.5" step=".05" value="2.1">
+            <label for="thickness">厚度倍数 <output id="thickness-value">1.00</output></label><input id="thickness" type="range" min=".5" max="2" step=".05" value="1">
+            <label for="ior">折射率 <output id="ior-value">1.50</output></label><input id="ior" type="range" min="1" max="1.8" step=".01" value="1.5">
+            <label for="roughness">粗糙度 <output id="roughness-value">0.035</output></label><input id="roughness" type="range" min="0" max=".22" step=".005" value=".035">
+            <label for="quality">渲染质量</label><select id="quality"><option value="low">轻量 / 移动设备</option><option value="medium" selected>标准 / 桌面</option><option value="high">精细 / 截图</option></select>
+          </details>
+        </div>
+        <div class="control-actions"><button id="motion" aria-pressed="false">↔ 玻璃移动</button><button id="compare" aria-pressed="false">◎ 无玻璃对照</button><button id="reset">↺ 重置</button><button id="capture">↓ 保存画面</button></div>
+        <p class="control-note" id="material-note">不同深度、不同曲面。三片玻璃在同一空间里相遇。</p>
+      </aside>
+    </section>
+    <footer class="study-footer"><span>真实网格厚度 / 可交互折射 / 按需渲染</span><span>PHASE 01 <b>·</b> KYSOUL MATERIAL LAB</span></footer>
+    <details class="method"><summary>关于这次材质实验与渲染边界 <span>↗</span></summary><p>瓦楞、波浪和波纹瓦楞都有实体厚度。切面透镜求光线与各切面和凸面的交点。字母碎片来自原字形的笔画轮廓，可拖动进度观察裂解。图片、Kysoul 文字与陶瓷结都位于 WebGL 场景内。光线进入玻璃时根据法线与折射率计算方向，再近似求出离开玻璃后的方向，采样离屏颜色与深度。薄片和碎片的背面出射采用近似。屏幕外物体、焦散和多层玻璃之间的完整光路超出本次实时采样范围。普通 DOM 内容不会自动进入折射画面。</p><p>组合场景按远近合成，三片玻璃共享一次不透明场景捕获；玻璃彼此交叉或包围相机时不保证正确。默认静止，只在交互、参数变化或主动播放时绘制。首页滚动展厅共用此处的玻璃材质。</p></details>
+  </main>
+  <script>
+    (function () {
+      var loading = document.getElementById('loading');
+      if (location.protocol === 'file:') {
+        var preview = 'http://127.0.0.1:4173/dev/glass/' + location.search + location.hash;
+        loading.textContent = '正在打开本地玻璃预览… ';
+        var link = document.createElement('a');
+        link.href = preview;
+        link.textContent = '点击进入预览';
+        loading.appendChild(link);
+        location.replace(preview);
+        return;
+      }
+      import('./preview.js?v=gallery1').catch(function (error) {
+        console.error('Glass preview module failed to load', error);
+        loading.hidden = true;
+        var failure = document.getElementById('failure');
+        failure.textContent = '预览资源加载失败，请刷新重试。';
+        failure.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

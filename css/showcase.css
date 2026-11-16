@@ -1,31 +1,11 @@
 /* ============================================================
-   showcase.css —— 作品特效演示页（work/eclipse.html）
+   showcase.css —— 作品特效演示页（work/eclipse.html、work/vortex.html）
    演示区是一块带框的画布：默认显示静态照片，脚本就绪后才接管为可交互画面。
    ============================================================ */
-
-.exhibit-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-5);
-}
-
-.exhibit-head .back {
-    font-size: var(--text-sm);
-    text-decoration: none;
-    color: var(--ink-muted);
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-}
-
-.exhibit-head .back:hover { color: var(--accent-ink); }
 
 /* ---------- 演示台 ---------- */
 .stage {
     position: relative;
-    margin-top: var(--space-5);
     border: 1px solid var(--line);
     border-radius: var(--radius-3);
     background: var(--bg-sunken);
@@ -92,23 +72,21 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
     gap: var(--space-5) var(--space-6);
-    margin-top: var(--space-6);
+    margin-top: clamp(var(--space-7), 8vh, var(--space-9));
     padding-top: var(--space-5);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--ink);
 }
 
 .notes h2 {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
+    font-family: var(--font-head);
+    font-size: var(--text-xl);
+    font-weight: 700;
     margin-bottom: var(--space-3);
 }
 
 .notes p,
 .notes li {
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     line-height: 1.75;
     color: var(--ink-2);
 }

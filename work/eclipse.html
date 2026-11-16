@@ -3,18 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>日食加载动画与涡流着色器 · Kysoul</title>
-    <meta name="description" content="Kysoul 的两个原创前端特效：把加载进度映射成日食的全屏加载动画，以及鼠标驱动的 GLSL 涡流像素化着色器。这里可以单独运行它们。">
+    <title>日食加载动画 · Kysoul</title>
+    <meta name="description" content="把加载进度映射成日食的全屏加载动画：资源就绪的那一刻正好是日全食。这里可以直接播放。">
     <link rel="canonical" href="https://kysoul.me/work/eclipse.html">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#faf8f3">
+
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Kysoul">
-    <meta property="og:title" content="日食加载动画与涡流着色器 · Kysoul">
-    <meta property="og:description" content="两个原创前端特效的可选演示。">
+    <meta property="og:title" content="日食加载动画 · Kysoul">
+    <meta property="og:description" content="把加载进度映射成日食的全屏加载动画：资源就绪的那一刻正好是日全食。这里可以直接播放。">
     <meta property="og:url" content="https://kysoul.me/work/eclipse.html">
     <meta property="og:image" content="https://kysoul.me/assets/photos/kysoul-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
@@ -33,58 +36,37 @@
         <div class="shell header-inner">
             <a class="wordmark" href="../index.html">Kysoul</a>
             <nav class="site-nav" aria-label="主导航">
-                <a href="../about.html">About</a>
-                <a href="../resume.html">Resume</a>
-                <a href="../work.html" aria-current="page">Work</a>
-                <a href="../contact.html">Contact</a>
+                <a href="../index.html#works" aria-current="page">作品</a>
+                <a href="../index.html#about">关于</a>
+                <a href="mailto:1613609692@qq.com">写信</a>
             </nav>
         </div>
     </header>
 
     <main class="main" id="main" tabindex="-1">
-        <div class="shell">
-            <div class="page">
-                <div class="exhibit-head">
-                    <div class="page-head" style="margin-bottom: 0;">
-                        <h1>日食与涡流</h1>
-                        <p class="sub">
-                            2025 年首页封面的两个原创效果。现在它们不再挡在首屏前面，
-                            而是可以在你想看的时候单独运行。
-                        </p>
-                    </div>
-                    <a class="back" href="../work.html">← 返回作品列表</a>
-                </div>
+        <article>
+            <header class="shell work-head">
+                <p class="kicker"><a href="../index.html#works">← 全部作品</a>　·　01 / 04</p>
+                <h1 data-speed="0.16" data-origin="top">日食加载动画</h1>
+                <p class="sub">网站加载要花时间，那段时间不该是白屏。所以我把加载进度做成了一场日食：资源就绪的那一刻，正好是日全食。</p>
+                <dl class="facts">
+                    <div><dt>类型</dt><dd>全屏交互动画</dd></div>
+                    <div><dt>技术</dt><dd>Canvas 2D · 原生 JavaScript</dd></div>
+                    <div><dt>时间</dt><dd>2025</dd></div>
+                </dl>
+            </header>
 
+            <div class="shell">
                 <div class="stage" id="stage">
-                    <picture>
-                        <source type="image/avif"
-                                srcset="../assets/photos/fujim-960.avif 960w,
-                                        ../assets/photos/fujim-1600.avif 1600w,
-                                        ../assets/photos/fujim-2400.avif 2400w"
-                                sizes="(max-width: 74rem) 100vw, 74rem">
-                        <source type="image/webp"
-                                srcset="../assets/photos/fujim-960.webp 960w,
-                                        ../assets/photos/fujim-1600.webp 1600w,
-                                        ../assets/photos/fujim-2400.webp 2400w"
-                                sizes="(max-width: 74rem) 100vw, 74rem">
-                        <img class="stage-poster" id="stage-poster"
-                             src="../assets/photos/fujim-1600.jpg"
-                             srcset="../assets/photos/fujim-960.jpg 960w,
-                                     ../assets/photos/fujim-1600.jpg 1600w,
-                                     ../assets/photos/fujim-2400.jpg 2400w"
-                             sizes="(max-width: 74rem) 100vw, 74rem"
-                             width="1600" height="548"
-                             decoding="async"
-                             alt="富士山全景，涡流着色器演示的底图。">
-                    </picture>
-                    <p class="stage-notice" id="stage-notice" hidden></p>
+                    <img class="stage-poster" id="stage-poster"
+                         src="../assets/works/eclipse.jpg" width="1600" height="1000" decoding="async"
+                         alt="日食动画食甚时的一帧：深色天空中央，月球遮住太阳，只露出一圈日冕。">
                 </div>
 
                 <div class="stage-toolbar" id="stage-toolbar">
-                    <button class="btn" type="button" id="vortex-toggle" disabled>开启涡流</button>
-                    <button class="btn btn--ghost" type="button" id="eclipse-play" disabled>播放全屏日食</button>
+                    <button class="btn" type="button" id="eclipse-play" disabled>播放全屏日食</button>
                     <p class="stage-status" id="stage-status" role="status" aria-live="polite">
-                        拖动指针到画面上，再点「开启涡流」。
+                        全屏播放，按 Esc 可以随时结束。
                     </p>
                     <p class="meta" id="motion-hint" hidden>
                         系统已开启「减少动态效果」：日食演示会自动缩短并省略光爆。
@@ -94,78 +76,71 @@
                 <noscript>
                     <p class="placeholder-note">
                         <strong>JavaScript 已关闭。</strong>
-                        这两个演示是纯前端的交互效果，需要脚本才能运行；
-                        下面的说明文字、静态照片和其他页面都照常可用。
+                        这个作品是纯前端的交互效果，需要脚本才能播放；上面的画面是它食甚时的一帧。
                     </p>
                 </noscript>
 
-                <div class="prose" style="margin-top: var(--space-6);">
+                <div class="work-body prose">
                     <p>
-                        旧版首页把这两个效果放在进入网站之前：日食先铺满屏幕，
-                        等 Three.js、字体和 91.6 MB 的背景图都就绪才放人进来。
-                        创意很好，代价是任何人都要先等一遍。
+                        在 2025 版封面里，日食先铺满屏幕，月球的位置跟着真实的资源加载进度走：
+                        加载完成即食甚，停留一秒后白色光圈炸开扩散，穿过光圈直接看到网站。
                     </p>
                     <p>
-                        改版后它们被拆成独立的演示：日食的几何、天色渐变、日冕抖动与光爆都沿用原来的数值，
-                        涡流着色器则从 Three.js 改写成了原生 WebGL（去掉了一个第三方 CDN 依赖）。
+                        这里的版本把它单独拿了出来：几何、天色渐变、日冕抖动与光爆都沿用原来的数值，
+                        只是进度改由时间轴驱动，点一下就能看完整的一遍。
                     </p>
                 </div>
 
                 <div class="notes">
                     <section>
-                        <h2>日食是怎么做的</h2>
+                        <h2>月球与进度</h2>
                         <ul>
                             <li>月球的位移由进度 p 决定，p 只走到 0.5：加载完成的那一刻正好是食甚</li>
+                            <li>每次播放月球从一个随机角度切入，所以两次日食不会完全一样</li>
+                        </ul>
+                    </section>
+                    <section>
+                        <h2>天色与日冕</h2>
+                        <ul>
                             <li>天色由 4 段色标插值，同时叠一层径向渐变压暗四周</li>
                             <li>日冕是 26 个随机光斑随时间漂移、呼吸，再逐层叠柔和辉光</li>
+                        </ul>
+                    </section>
+                    <section>
+                        <h2>光爆与收尾</h2>
+                        <ul>
                             <li>结束时用 <code>destination-out</code> 挖出光圈，让网页从圈内露出来</li>
+                            <li>开启「减少动态效果」时，日食缩短并省略光爆</li>
                         </ul>
-                    </section>
-                    <section>
-                        <h2>涡流是怎么做的</h2>
-                        <ul>
-                            <li>屏幕上切成 40×40 的格子，每格取中心点算到指针的距离</li>
-                            <li>距离越近，采样偏移越强；偏移方向取指针位移的相反方向，于是像被推开的水面</li>
-                            <li>指针停下后偏移收敛为 0，渲染也随之停帧，不空转</li>
-                            <li>DPR 上限 2、纹理按 1.5 倍生成，避免高分屏上的无谓开销</li>
-                        </ul>
-                    </section>
-                    <section>
-                        <h2>这次改了什么</h2>
-                        <ul>
-                            <li>不再自动播放：两个效果都要你点一下才开始</li>
-                            <li>不再阻塞内容：首页第一屏是文字与导航，与特效无关</li>
-                            <li>尊重「减少动态效果」：日食缩短并省略光爆</li>
-                            <li>WebGL 不可用时回退成静态照片，说明文字照旧可读</li>
-                        </ul>
-                        <p style="margin-top: var(--space-4);">
-                            想看这两个效果原本是怎么接在首页上的？
-                            <a href="../legacy/index.html">打开 2025 版封面存档 →</a>
-                        </p>
                     </section>
                 </div>
-
-                <p class="placeholder-note">
-                    <strong>说明：</strong>演示里的日食进度由本页时间轴驱动，
-                    不再是真实资源加载进度——旧版那套映射依赖 91.6 MB 的原图和 CDN，
-                    在这里按需下载的意义不大。想看原始实现，代码在
-                    <a href="https://github.com/ysqp6-lang/Self-web" target="_blank" rel="noopener noreferrer">仓库历史</a>里。
-                </p>
             </div>
-        </div>
+
+            <div class="shell">
+            <nav class="work-nav" aria-label="其他作品">
+                <a href="./fuji.html"><span class="kicker">← 上一件</span><span class="name">富士山</span></a>
+                <a href="./vortex.html"><span class="kicker">下一件 →</span><span class="name">涡流像素化着色器</span></a>
+            </nav>
+            </div>
+        </article>
     </main>
 
     <footer class="site-footer">
-        <div class="shell footer-inner">
-            <p>© 2026 Kysoul · 杨添富</p>
-            <ul class="footer-links">
-                <li><a href="../work.html">Work</a></li>
-                <li><a href="../index.html">Home</a></li>
-                <li><a href="mailto:1613609692@qq.com">1613609692@qq.com</a></li>
-            </ul>
+        <div class="shell">
+            <p class="kicker">写信给我</p>
+            <a class="footer-mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+            <p class="footer-note">对这些作品、前端视觉或 WebGL 有想法，直接发邮件就行，我基本都会回。</p>
+            <div class="footer-base">
+                <p>© 2026 Kysoul · 杨添富</p>
+                <ul class="footer-links">
+                    <li><a href="../index.html#works">作品</a></li>
+                    <li><a href="../index.html#about">关于</a></li>
+                </ul>
+            </div>
         </div>
     </footer>
 
+    <script src="../js/parallax.js" defer></script>
     <script src="../js/showcase.js" defer></script>
 </body>
 </html>

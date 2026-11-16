@@ -1,0 +1,154 @@
+{
+  "desktop": {
+    "view": {
+      "w": 1440,
+      "h": 900,
+      "root": 1067,
+      "scrollWidth": 1440,
+      "max": 6396,
+      "first": 1634
+    },
+    "works": [
+      {
+        "work": 1,
+        "link": "./work/eclipse.html",
+        "holdSize": [
+          705.59,
+          441.0
+        ]
+      },
+      {
+        "work": 2,
+        "link": "./work/vortex.html",
+        "holdSize": [
+          705.59,
+          441.0
+        ]
+      },
+      {
+        "work": 3,
+        "link": "./legacy/index.html",
+        "holdSize": [
+          705.59,
+          441.0
+        ]
+      },
+      {
+        "work": 4,
+        "link": "./work/fuji.html",
+        "holdSize": [
+          705.59,
+          347.58
+        ]
+      }
+    ],
+    "idleDraws": [
+      2351,
+      2351
+    ],
+    "reversePixelMean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "errors": []
+  },
+  "mobile": {
+    "view": {
+      "w": 390,
+      "h": 844,
+      "root": 717,
+      "scrollWidth": 390,
+      "max": 5167,
+      "first": 1248.72
+    },
+    "works": [
+      {
+        "work": 1,
+        "link": "./work/eclipse.html",
+        "holdSize": [
+          284.69,
+          177.94
+        ]
+      },
+      {
+        "work": 2,
+        "link": "./work/vortex.html",
+        "holdSize": [
+          284.69,
+          177.94
+        ]
+      },
+      {
+        "work": 3,
+        "link": "./legacy/index.html",
+        "holdSize": [
+          284.69,
+          177.94
+        ]
+      },
+      {
+        "work": 4,
+        "link": "./work/fuji.html",
+        "holdSize": [
+          284.69,
+          140.23
+        ]
+      }
+    ],
+    "idleDraws": [
+      2136,
+      2136
+    ],
+    "reversePixelMean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "errors": []
+  },
+  "noScriptWorks": 4,
+  "materialLab": "6 modes rendered",
+  "macOSWebKit": [
+    {
+      "scroll": 0,
+      "links": 4,
+      "errors": [],
+      "active": "page-home has-gallery"
+    },
+    {
+      "scroll": 1421,
+      "links": 4,
+      "errors": [],
+      "active": "page-home has-gallery"
+    },
+    {
+      "scroll": 2842,
+      "links": 4,
+      "errors": [],
+      "active": "page-home has-gallery"
+    },
+    {
+      "scroll": 4263,
+      "links": 4,
+      "errors": [],
+      "active": "page-home has-gallery"
+    },
+    {
+      "scroll": 5342,
+      "links": 4,
+      "errors": [],
+      "active": "page-home has-gallery"
+    }
+  ],
+  "desktopAnimationSample": {
+    "frames": 133,
+    "p50Ms": 16.699999999999818,
+    "p95Ms": 16.799999999999955,
+    "buffer": [
+      1649,
+      1030
+    ]
+  },
+  "scope": "Local Chrome on macOS, 390px touch emulation, and macOS WKWebView. Timings are animation-frame intervals on this machine."
+}

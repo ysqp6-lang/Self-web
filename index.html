@@ -3,22 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kysoul · 杨添富的个人网站</title>
-    <meta name="description" content="杨添富（Kysoul），重庆邮电大学国际学院软件工程在读。用 WebGL、着色器与版式做网页视觉，这里是我的作品、经历与联系方式。">
+    <title>Kysoul · 杨添富的作品集</title>
+    <meta name="description" content="杨添富（Kysoul）的作品集：日食加载动画、涡流像素化着色器、2025 版网站封面，以及自己拍的照片。">
     <link rel="canonical" href="https://kysoul.me/">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#faf8f3">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Kysoul">
-    <meta property="og:title" content="Kysoul · 杨添富的个人网站">
-    <meta property="og:description" content="用 WebGL、着色器与版式做网页视觉。作品、经历与联系方式。">
+    <meta property="og:title" content="Kysoul · 杨添富的作品集">
+    <meta property="og:description" content="杨添富（Kysoul）的作品集：日食加载动画、涡流像素化着色器、2025 版网站封面，以及自己拍的照片。">
     <meta property="og:url" content="https://kysoul.me/">
     <meta property="og:image" content="https://kysoul.me/assets/photos/kysoul-cover.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="自摄的富士山全景，山体在清晨侧光下呈现冷暖交界的层次。">
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon/favicon-32x32.png">
@@ -30,159 +28,179 @@
     <link rel="preload" href="./fonts/Blanquotey.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/base.css">
-    <link rel="stylesheet" href="./css/home.css">
+    <link rel="stylesheet" href="./css/home.css?v=gallery1">
 </head>
 <body class="page-home">
     <header class="site-header">
         <div class="shell header-inner">
             <a class="wordmark" href="./index.html">Kysoul</a>
             <nav class="site-nav" aria-label="主导航">
-                <a href="./about.html">About</a>
-                <a href="./resume.html">Resume</a>
-                <a href="./work.html">Work</a>
-                <a href="./contact.html">Contact</a>
+                <a href="./index.html#works">作品</a>
+                <a href="./index.html#about">关于</a>
+                <a href="mailto:1613609692@qq.com">写信</a>
             </nav>
         </div>
     </header>
 
     <main class="main" id="main" tabindex="-1">
         <section class="home-hero" aria-labelledby="hero-title">
-            <div class="shell home-hero-inner">
-                <h1 class="display" id="hero-title">Kysoul</h1>
-                <p class="lede">
-                    我是杨添富，重庆邮电大学国际学院软件工程在读。
-                    这个站是我用手写代码做的练习场——WebGL、着色器与版式，都在这儿试。
-                </p>
+            <div class="shell home-intro" data-speed="-0.18" data-origin="top">
+                <div>
+                    <p class="kicker">作品集 · 2025 — 2026</p>
+                    <p class="lede">手写代码做出来的网页视觉：着色器、加载动画，还有自己拍的照片。</p>
+                </div>
                 <ul class="where" aria-label="基本情况">
+                    <li>杨添富</li>
                     <li>重庆 · GMT+8</li>
-                    <li>软件工程在读</li>
                     <li>前端视觉 / WebGL</li>
                 </ul>
-                <div class="actions">
-                    <a class="btn" href="./work.html">查看作品</a>
-                    <a class="btn btn--ghost" href="./about.html">关于我</a>
+            </div>
+
+            <div class="cover-stage" data-vortex>
+                <h1 class="display" id="hero-title" data-speed="0.42" data-origin="top"><span class="k">K</span>ysoul</h1>
+                <figure class="photo-band">
+                    <picture>
+                        <source type="image/avif"
+                                srcset="./assets/photos/fujim-960.avif 960w,
+                                    ./assets/photos/fujim-1600.avif 1600w,
+                                    ./assets/photos/fujim-2400.avif 2400w"
+                                sizes="100vw">
+                        <source type="image/webp"
+                                srcset="./assets/photos/fujim-960.webp 960w,
+                                    ./assets/photos/fujim-1600.webp 1600w,
+                                    ./assets/photos/fujim-2400.webp 2400w"
+                                sizes="100vw">
+                        <img fetchpriority="high" decoding="async" src="./assets/photos/fujim-1600.jpg"
+                             srcset="./assets/photos/fujim-960.jpg 960w,
+                                    ./assets/photos/fujim-1600.jpg 1600w,
+                                    ./assets/photos/fujim-2400.jpg 2400w"
+                             sizes="100vw"
+                             width="1600" height="548"
+                             alt="自摄的富士山全景：山体占据画面下方，顶部是被风吹出的雪翼与薄云。">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <p class="shell cover-caption">
+            <span>富士山 · 自摄</span>
+            <span data-vortex-hint hidden>封面是活的：移动指针，推开像素</span>
+        </p>
+
+        <section class="orbit" data-orbit aria-labelledby="works-title">
+            <span class="orbit-anchor" id="works"></span>
+            <h2 id="works-title" class="visually-hidden">作品</h2>
+            <div class="orbit-scene">
+                <ol class="orbit-list shell">
+                    <li class="card">
+                        <a href="./work/eclipse.html">
+                            <div class="card-media">
+                                <img src="./assets/works/eclipse.jpg" width="1600" height="1000" decoding="async" alt="日食动画食甚时的一帧：深色天空中央，月球遮住太阳，只露出一圈日冕。">
+                            </div>
+                            <div class="card-text">
+                                <span class="num" aria-hidden="true">01</span>
+                                <div>
+                                    <h3>日食加载动画</h3>
+                                    <p class="kind">交互 · CANVAS · 2025</p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="./work/vortex.html">
+                            <div class="card-media">
+                                <img src="./assets/works/vortex.jpg" width="1016" height="635" decoding="async" alt="涡流着色器的画面：巨大的 Kysoul 字样压在富士山照片上方。">
+                            </div>
+                            <div class="card-text">
+                                <span class="num" aria-hidden="true">02</span>
+                                <div>
+                                    <h3>涡流像素化着色器</h3>
+                                    <p class="kind">着色器 · WEBGL · 2025</p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="./legacy/index.html">
+                            <div class="card-media">
+                                <img src="./assets/works/legacy.jpg" width="1600" height="1000" decoding="async" alt="2025 版封面打开时的第一帧：一片蓝色天空，中央是一颗太阳。">
+                            </div>
+                            <div class="card-text">
+                                <span class="num" aria-hidden="true">03</span>
+                                <div>
+                                    <h3>2025 版封面</h3>
+                                    <p class="kind">网站 · THREE.JS · 2025</p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="./work/fuji.html">
+                            <div class="card-media">
+                                <img src="./assets/photos/fujim-960.jpg" width="960" height="329" decoding="async" alt="富士山全景：山体在侧光下呈现冷暖交界的层次。">
+                            </div>
+                            <div class="card-text">
+                                <span class="num" aria-hidden="true">04</span>
+                                <div>
+                                    <h3>富士山</h3>
+                                    <p class="kind">摄影 · 全景</p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                </ol>
+                <div class="orbit-label" aria-hidden="true">
+                    <p class="shell kicker">
+                        <span>作品 · 四件</span>
+                        <span>继续向下 ↓</span>
+                    </p>
                 </div>
             </div>
         </section>
 
-        <figure class="photo-band">
-            <picture>
-                <source type="image/avif"
-                        srcset="./assets/photos/fujim-960.avif 960w,
-                                ./assets/photos/fujim-1600.avif 1600w,
-                                ./assets/photos/fujim-2400.avif 2400w"
-                        sizes="100vw">
-                <source type="image/webp"
-                        srcset="./assets/photos/fujim-960.webp 960w,
-                                ./assets/photos/fujim-1600.webp 1600w,
-                                ./assets/photos/fujim-2400.webp 2400w"
-                        sizes="100vw">
-                <img src="./assets/photos/fujim-1600.jpg"
-                     srcset="./assets/photos/fujim-960.jpg 960w,
-                             ./assets/photos/fujim-1600.jpg 1600w,
-                             ./assets/photos/fujim-2400.jpg 2400w"
-                     sizes="100vw"
-                     width="1600" height="548"
-                     fetchpriority="high" decoding="async"
-                     alt="自摄的富士山全景：山体占据画面下方，顶部是被风吹出的雪翼与薄云。">
-            </picture>
-            <figcaption>
-                <span>富士山 · 自摄</span>
-                <span>原图 87.3 MB，这里按 960 / 1600 / 2400 三档派生，单张 20–107 KB</span>
-            </figcaption>
-        </figure>
-
-        <div class="shell">
-            <section class="section" aria-labelledby="work-title">
-                <div class="section-head">
-                    <h2 id="work-title">精选作品</h2>
-                    <a class="more" href="./work.html">全部作品 →</a>
-                </div>
-                <ul class="work-list">
-                    <li class="work-item">
-                        <a href="./work.html">
-                            <span class="title">
-                                kysoul.me · 个人网站系统
-                                <span class="tag tag--progress">持续迭代</span>
-                            </span>
-                            <span class="year">2025 – 至今</span>
-                            <span class="desc">
-                                手写 Three.js 场景与 GLSL 涡流着色器，把加载进度映射成一场日食。
-                                本次改版把它重做成打开即可阅读的静态站，原来的特效保留为可选演示。
-                            </span>
-                        </a>
-                    </li>
-                    <li class="work-item">
-                        <a href="./work/eclipse.html">
-                            <span class="title">日食加载动画与涡流着色器</span>
-                            <span class="year">交互演示 →</span>
-                            <span class="desc">
-                                日食随真实资源加载推进，指针移动驱动背景像素涡流。
-                                只有你主动点播放时动画才会运行，不影响任何人在首页的阅读。
-                            </span>
-                        </a>
-                    </li>
-                    <li class="work-item">
-                        <a href="./work.html#godot">
-                            <span class="title">
-                                Godot 独立游戏尝试
-                                <span class="tag">起步阶段</span>
-                            </span>
-                            <span class="year">2026 – 至今</span>
-                            <span class="desc">
-                                正在学节点 / 场景的组织方式与 GDScript。目标是先独立做出一个可玩的小原型，
-                                目前还没有可展示的成品。
-                            </span>
-                        </a>
-                    </li>
-                </ul>
-            </section>
-
-            <section class="section" aria-labelledby="about-title">
-                <div class="split">
-                    <h2 id="about-title">关于</h2>
-                    <div class="body">
-                        <p>
-                            我关注前端的前沿视觉、WebGL 三维交互，以及一个常被忽略的地方——等待的体验。
-                            网站加载要花时间，那段时间就不该是白屏，所以我做的第一件事是把加载过程变成一场日食。
-                        </p>
-                        <p>
-                            摄影和骑行是我看世界的方式，雪翼那张封面是我亲手拍的。
-                            古琴过了九级——练琴教会我的事很直接：再复杂的段落，也是一句一句磨出来的。
-                            这件事和我写代码的方式其实是同一回事。
-                        </p>
-                        <div class="link-row">
-                            <a class="btn btn--ghost" href="./about.html">关于我</a>
-                            <a class="btn btn--ghost" href="./resume.html">简历</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="contact-strip" aria-labelledby="contact-title">
+        <section class="about" id="about" aria-labelledby="about-title">
+            <div class="shell cols">
                 <div>
-                    <h2 id="contact-title" class="visually-hidden">联系方式</h2>
-                    <a class="mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+                    <h2 id="about-title" class="kicker">关于 · 杨添富</h2>
+                    <ul class="side">
+                        <li>重庆邮电大学 · 国际学院</li>
+                        <li>软件工程在读</li>
+                        <li>WebGL · GLSL · 版式</li>
+                    </ul>
                 </div>
-                <p class="aside">
-                    对前端视觉、WebGL 或这个网站有想法，直接发邮件就行，我基本都会回。
-                </p>
-            </section>
-        </div>
+                <div class="text" data-speed="-0.06">
+                    <p class="statement">
+                        网站加载要花时间，那段时间就不该是白屏。
+                        所以我做的第一件事，是<em>把加载过程变成一场日食</em>。
+                    </p>
+                    <p class="more">
+                        我关注前端的前沿视觉、WebGL 三维交互，以及一个常被忽略的地方——等待的体验。
+                        摄影和骑行是我看世界的方式，封面那张富士山是我亲手拍的。
+                        古琴过了九级——练琴教会我的事很直接：再复杂的段落，也是一句一句磨出来的。
+                        这件事和我写代码的方式其实是同一回事。
+                    </p>
+                </div>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
-        <div class="shell footer-inner">
-            <p>© 2026 Kysoul · 杨添富</p>
-            <ul class="footer-links">
-                <li><a href="./about.html">About</a></li>
-                <li><a href="./resume.html">Resume</a></li>
-                <li><a href="./work.html">Work</a></li>
-                <li><a href="./contact.html">Contact</a></li>
-                <li><a href="https://github.com/ysqp6-lang" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-                <li><a href="./legacy/index.html">2025 版封面 →</a></li>
-            </ul>
+        <div class="shell">
+            <p class="kicker">写信给我</p>
+            <a class="footer-mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+            <p class="footer-note">对这些作品、前端视觉或 WebGL 有想法，直接发邮件就行，我基本都会回。</p>
+            <div class="footer-base">
+                <p>© 2026 Kysoul · 杨添富</p>
+                <ul class="footer-links">
+                    <li><a href="./index.html#works">作品</a></li>
+                    <li><a href="./index.html#about">关于</a></li>
+                </ul>
+            </div>
         </div>
     </footer>
+
+    <script src="./js/parallax.js" defer></script>
+    <script src="./js/home.js" defer></script>
+    <script src="./js/orbit.js?v=gallery1" defer></script>
 </body>
 </html>
