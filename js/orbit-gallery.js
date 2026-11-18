@@ -1,5 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
+import { createFoilCard } from './cards/foil-card.js';
 import { makeLetters } from './glass/orbit-letters.js';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
@@ -31,7 +32,7 @@ export async function mountGallery(current) {
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
-  function imagePlane(img,maxWidth) {
+  function imageTexture(img,maxWidth) {
     // srcset density descriptors can make an HTMLImageElement's naturalWidth
     // different from its decoded bitmap size. Snapshot the actual crop into
     // an explicitly sized surface before uploading it to WebGL.
@@ -41,16 +42,23 @@ export async function mountGallery(current) {
     surface.getContext('2d').drawImage(img,0,0,surface.width,surface.height);
     const tex=new T.CanvasTexture(surface); tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=Math.min(4,gl.capabilities.getMaxAnisotropy());
     textures.push(tex);
-    const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});
-    const mesh=new T.Mesh(flat,mat);scene.add(mesh);return mesh;
+    return tex;
   }
   function crop(tex,aspect,img,ox=.5,oy=.5) {
     const ratio=img.naturalWidth/img.naturalHeight;
     tex.repeat.set(Math.min(1,aspect/ratio),Math.min(1,ratio/aspect));
     tex.offset.set((1-tex.repeat.x)*ox,(1-tex.repeat.y)*(1-oy));
   }
-  const heroPhoto=imagePlane(photo,mobile?960:1600);
-  const works=images.map((img,i)=>({ mesh:imagePlane(img,mobile?640:1024),el:cards[i],img,aspect:Number(cards[i].dataset.frameAspect) || 1.6 }));
+  const heroPhoto=new T.Mesh(flat,new T.MeshBasicMaterial({map:imageTexture(photo,mobile?960:1600)}));
+  scene.add(heroPhoto);
+  const works=images.map((img,i)=>{
+    const el=cards[i],aspect=Number(el.dataset.frameAspect) || 1.6;
+    const frontTexture=imageTexture(img,mobile?640:1024);
+    crop(frontTexture,aspect,img);
+    const mesh=createFoilCard({aspect,frontTexture,edition:String(i+1)});
+    scene.add(mesh);
+    return {mesh,el,aspect,frontMaterial:mesh.userData.frontMaterial};
+  });
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -73,6 +81,30 @@ export async function mountGallery(current) {
   const ctx=document.createElement('canvas').getContext('2d');
 
   let vw,vh,W,headerH,start,arrival,first,beat,end,photoBox,origins,disposed=false,raf=0,last=0,y=scrollY,force=true;
+  const tilt=new T.Vector2(),pointerTarget=new T.Vector2();
+  let pointedWork=null;
+
+  function turnTowardPointer(work,event){
+    if(event.pointerType!=='mouse' || !work.el.classList.contains('in-reach')) return;
+    const box=work.el.querySelector('a').getBoundingClientRect();
+    if(!box.width || !box.height) return;
+    if(pointedWork!==work) tilt.set(0,0);
+    pointedWork=work;
+    pointerTarget.set(clamp(2*(event.clientX-box.left)/box.width-1,-1,1),
+      clamp(2*(event.clientY-box.top)/box.height-1,-1,1));
+    wake();
+  }
+  function relaxTilt(){
+    if(!pointedWork) return;
+    pointerTarget.set(0,0);
+    wake();
+  }
+  function applyCardHover(work,focus){
+    if(work!==pointedWork) return;
+    work.mesh.rotation.x-=tilt.y*focus*.10;
+    work.mesh.rotation.y+=tilt.x*focus*.15;
+    work.mesh.position.z+=Math.min(1,tilt.length())*focus*.055;
+  }
   const offs=[];
   function listen(obj,type,fn,opts){obj.addEventListener(type,fn,opts);offs.push(()=>obj.removeEventListener(type,fn,opts));}
   const atDepth=z=>(eye-z)/eye;
@@ -106,7 +138,7 @@ export async function mountGallery(current) {
     start=root.getBoundingClientRect().top+scrollY;
     arrival=Math.max(vh*.52,start-vh*.35);
     first=start+vh*.63;beat=vh*(mobile?.88:1.03);
-    end=first+(works.length-1+.63)*beat+vh;
+    end=first+(works.length-1+1.16)*beat+vh;
     root.style.height=(end-start)+'px';
     root.querySelector('.orbit-anchor').style.top=(first-start)+'px';
     const r=photo.getBoundingClientRect();
@@ -196,21 +228,14 @@ export async function mountGallery(current) {
 
   function cardPose(work,i,clock,reveal){
     const offset=clock-i;
-    // Only the work approaching its station slows down. Other works continue
-    // around the two tiers in quadrature, as on the original portfolio.
     const distance=Math.abs(offset);
-    const localTurn=offset*lerp(.025,1,ease(.06,.78,distance));
-    const angle=localTurn*Math.PI*.5;
-    const upper=i%2===0;
-    const tier=upper?-1:1;
     const mesh=work.mesh;
-    const focus=1-ease(.1,.92,distance);
-    // Exchange cards on the far side before two works can occupy the same turn.
-    const presence=1-ease(1.46,1.98,distance);
-    mesh.visible=reveal>.002 && presence>.001;
-    work.el.classList.toggle('in-reach',mesh.visible && distance<.50 && reveal>.88);
-    if(!mesh.visible){work.el.style.opacity='0';return;}
+    const focus=1-ease(.09,.64,distance);
+    // Cull only beyond the entry and exit, where the solid is off camera.
+    mesh.visible=offset> -2.2 && offset<2;
+    if(!mesh.visible){work.el.classList.remove('in-reach');work.el.style.opacity='0';return;}
 
+    const upper=i%2===0;
     const headroom=vh-headerH;
     const caption=clamp(vh*.065,46,72);
     const axis=headerH+headroom*.5;
@@ -220,21 +245,45 @@ export async function mountGallery(current) {
     const aspect=work.aspect;
     const photoHeight=Math.min(zoneEnd-zoneStart-caption, vw*(mobile?.73:.38)/aspect);
     const stationY=(zoneStart+zoneEnd-caption)/2;
-    const radius=Math.min(W*.31,height*.64);
-    const depth=Math.cos(angle);
-    const z=-.22+2.32*depth;
-    const orbitX=-radius*Math.sin(angle);
-    const bank=.16*orbitX;
-    const stationX=worldX(vw*(.5+(upper?-.038:.040)),z);
-    mesh.position.set(orbitX+stationX,worldY(stationY,z)+bank+.22*Math.sin(angle*2+i*.64)*(1-focus)
-      -(1-reveal)*height*1.34,z);
-    mesh.rotation.set(.105*Math.sin(angle+i*.3)*(1-focus),
-      -.90*Math.sin(angle),-.12*Math.sin(angle)+tier*.025*(1-focus));
-    const peripheral=lerp(.66,.95,(1+depth)/2);
-    const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(peripheral,1,focus)*presence;
-    mesh.scale.set(width,width/aspect,1);mesh.updateMatrixWorld();
-    const light=lerp(.37,1,Math.max(focus,(depth+1)*.32));
-    mesh.material.color.setScalar(light);
+
+    // Advance along a diagonal axis while revolving in its perpendicular
+    // plane. One full turn displaces the card by TWO axial steps. This gives
+    // the rear, upper-right turn and the rear, lower-left turn separate places.
+    let step=offset*lerp(.028,1,ease(.09,.78,distance));
+    if(step<-.95) {
+      // Give the approaching card a long, gently moving preview at the top
+      // right. The same helix continues through this hold; only speed changes.
+      const lead=-.95-step;
+      step=-.95-.14*lead-.12*(1-Math.exp(-lead/.14))-2.0*Math.max(0,lead-.30)**2;
+    }
+    const angle=step*Math.PI;
+    const sin=Math.sin(angle), cos=Math.cos(angle);
+    const pitchX=-W*.39, pitchY=-height*(headroom/vh)*.42;
+    const axisLength=Math.hypot(pitchX,pitchY);
+    const radius=Math.min(W*.39,height*headroom/vh*.29);
+    const sweep=radius*sin/axisLength;
+    const z=-.22+2.32*cos;
+    const frontWeight=((1+cos)*.5)**2;
+    const centerY=worldY(axis,0);
+    const stationX=worldX(vw*(upper?.462:.540),2.1);
+    mesh.position.set(
+      pitchX*step+pitchY*sweep+stationX*frontWeight,
+      centerY+pitchY*step-pitchX*sweep+(worldY(stationY,2.1)-centerY)*frontWeight,
+      z
+    );
+
+    // Incoming backs bank into view, then open to the image. The departing
+    // card turns on its other edge. Only the docked card is square to camera.
+    const yaw=step<0 ? -2.52*Math.tanh(step*4.1) : -1.51*Math.tanh(step*5.4)-.16*Math.sin(Math.PI*Math.min(1,step));
+    mesh.rotation.set(.23*sin+.085*(1-cos),yaw,-.15*sin-.13*Math.tanh(step*2));
+    const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(.77,1,(1+cos)*.5);
+    mesh.scale.set(width,width/aspect,width/aspect);
+    applyCardHover(work,focus);
+    mesh.updateMatrixWorld();
+    work.frontMaterial.color.setScalar(lerp(.49,1,focus));
+    const facing=V.set(0,0,1).transformDirection(mesh.matrixWorld).dot(target.copy(camera.position).sub(mesh.position).normalize());
+    const titleVisibility=ease(.25,.72,facing)*(1-ease(.16,.42,distance));
+    work.el.classList.toggle('in-reach',titleVisibility>.015 && reveal>.88);
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     for(const [x,yp] of corners){
       V.set(x,yp,0).applyMatrix4(mesh.matrixWorld).project(camera);
@@ -244,7 +293,7 @@ export async function mountGallery(current) {
     const style=work.el.style;
     style.transform='translate('+left.toFixed(2)+'px,'+top.toFixed(2)+'px)';
     style.setProperty('--work-w',Math.max(1,right-left)+'px'); style.setProperty('--work-h',Math.max(1,bottom-top)+'px');
-    style.setProperty('--caption',(ease(.72,1,reveal)*(1-ease(.24,.64,distance))).toFixed(3));style.opacity='1';
+    style.setProperty('--caption',(ease(.72,1,reveal)*titleVisibility).toFixed(3));style.opacity='1';
   }
 
   function lighting(dark) {
@@ -290,8 +339,14 @@ export async function mountGallery(current) {
     const dest=scrollY,dt=Math.min(.06,Math.max(.008,(now-last)/1000));last=now;
     if(force || Math.abs(y-dest)<.3)y=dest;
     else y=lerp(y,dest,1-Math.exp(-dt/.048));
+    tilt.lerp(pointerTarget,1-Math.exp(-dt/.065));
+    const settling=tilt.distanceToSquared(pointerTarget)>.000004;
+    if(!settling) {
+      tilt.copy(pointerTarget);
+      if(tilt.lengthSq()===0) pointedWork=null;
+    }
     force=false;frame(y);
-    if(y!==dest)wake();
+    if(y!==dest || settling)wake();
   }
   function wake(){if(!raf&&!disposed&&!document.hidden)raf=requestAnimationFrame(tick);}
   function dispose(){
@@ -303,15 +358,16 @@ export async function mountGallery(current) {
     for(const key of ['--gallery-bg','--gallery-header','--gallery-rule','--gallery-ink']) document.body.style.removeProperty(key);
     materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
     letters.forEach(l=>l.mesh.geometry.dispose());black.dispose();kInk.dispose();flat.dispose();
-    [backdrop,heroPhoto,...works.map(w=>w.mesh)].forEach(m=>m.material.dispose());
+    works.forEach(w=>w.mesh.userData.dispose());
+    backdrop.material.dispose();heroPhoto.material.dispose();
     composer.dispose();gl.dispose();
   }
   try{
     panel.prepend(canvas);root.classList.add('is-3d');document.body.classList.add('has-gallery');
-    works.forEach(w=>crop(w.mesh.material.map,w.aspect,w.img));
     measure();
     function alignHash(){
-      const id=location.hash.slice(1);
+      const hashId=location.hash.slice(1);
+      const id=hashId==='xiaoguo-classroom'?'ai-notes':hashId;
       if(!id) return;
       const index=id==='works'?0:cards.findIndex(card=>card.id===id);
       if(index>=0) scrollTo({top:first+index*beat,behavior:'instant'});
@@ -322,7 +378,14 @@ export async function mountGallery(current) {
     cards.forEach((el,i)=>listen(el.querySelector('a'),'focus',()=>{
       if(Math.abs(scrollY-(first+i*beat))>.27*beat)scrollTo({top:first+i*beat,behavior:'instant'});
     }));
-    listen(window,'scroll',wake,{passive:true});listen(window,'resize',measure);
+    if(matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      for(const w of works){
+        const link=w.el.querySelector('a');
+        listen(link,'pointermove',e=>turnTowardPointer(w,e),{passive:true});
+        listen(link,'pointerleave',relaxTilt);
+      }
+    }
+    listen(window,'scroll',()=>{relaxTilt();wake();},{passive:true});listen(window,'resize',measure);
     listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});

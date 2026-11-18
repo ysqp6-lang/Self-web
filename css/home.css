@@ -132,7 +132,7 @@
 /* ---------- 作品：立体的 K 与双螺旋 ----------
    默认（没有脚本 / 开启「减少动态效果」）：作品是一组普通的卡片网格。
    js/orbit.js 运行后给 .orbit 加 .is-3d：这一段变成一条很长的滚动距离，画面固定在视口里——
-   K 从封面的 Kysoul 里脱离出来变成立体字，作品卡片沿一条双螺旋绕着它旋转上升。 */
+   K 从封面的 Kysoul 里脱离出来变成立体字，作品卡片从右上角进入，绕 K 逐圈下行。 */
 .orbit {
     position: relative;
     background: var(--bg);
@@ -161,6 +161,7 @@
 .card-media {
     overflow: hidden;
     aspect-ratio: 16 / 10;
+    border-radius:3.875% / 6.2%;
     background: var(--bg-sunken);
 }
 
