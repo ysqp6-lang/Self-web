@@ -1,6 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js';
+import { createFoilCard } from './cards/foil-card.js?v=ribbon';
 import { makeLetters } from './glass/orbit-letters.js';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
@@ -54,8 +54,9 @@ export async function mountGallery(current) {
   const works=images.map((img,i)=>{
     const el=cards[i],aspect=Number(el.dataset.frameAspect) || 1.6;
     const frontTexture=imageTexture(img,mobile?640:1024);
-    crop(frontTexture,aspect,img);
-    const mesh=createFoilCard({aspect,frontTexture,edition:String(i+1)});
+    const [x,y]=getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+    crop(frontTexture,aspect,img,x/100,y/100);
+    const mesh=createFoilCard({aspect,frontTexture,edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
     return {mesh,el,aspect,frontMaterial:mesh.userData.frontMaterial};
   });
@@ -239,7 +240,8 @@ export async function mountGallery(current) {
     const headroom=vh-headerH;
     const caption=clamp(vh*.065,46,72);
     const axis=headerH+headroom*.5;
-    const clearance=vh*(mobile?.08:.089);
+    const portraitGap=work.aspect < 1 ? .036*vh : 0;
+    const clearance=vh*(mobile ? .08 : .089)+portraitGap;
     const zoneStart=upper ? headerH+headroom*.033 : axis+clearance;
     const zoneEnd=upper ? axis-clearance : vh-Math.max(38,vh*.050);
     const aspect=work.aspect;

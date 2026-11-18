@@ -4,6 +4,31 @@ import { glyphOutlines } from '../glass/glyph-cuts.js';
 const TAU = Math.PI * 2;
 const library = new Map();
 
+// The two master cards use local engraving. Only the other landscape editions
+// share this 3 × 2 sheet; the cover and material study can render independently.
+let dieSheet = null;
+function retainDies() {
+  if (!dieSheet) {
+    const image = new Image();
+    image.src = new URL('../../assets/cards/ribbon-dies.webp', import.meta.url).href;
+    const texture = new T.Texture(image);
+    texture.anisotropy = 4;
+    const ready = image.decode().then(() => {
+      texture.needsUpdate = true;
+      return true;
+    }, () => false);
+    dieSheet = {texture, ready, users: 0};
+  }
+  dieSheet.users++;
+  return dieSheet;
+}
+function releaseDies(sheet) {
+  if (--sheet.users === 0) {
+    sheet.texture.dispose();
+    dieSheet = null;
+  }
+}
+
 function canvasTexture(canvas) {
   const map = new T.CanvasTexture(canvas);
   map.anisotropy = 4;
@@ -132,7 +157,8 @@ const foilVertex=`
     gl_Position=projectionMatrix*p;
   }`;
 const foilFragment=`
-  uniform sampler2D plate, numbers;
+  uniform sampler2D plate, numbers, dies;
+  uniform float useDie;
   uniform vec2 digits;
   uniform float aspect,edition;
   varying vec2 paper;
@@ -141,84 +167,24 @@ const foilFragment=`
     if(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1)))) return 0.;
     return texture2D(numbers,vec2((id+uv.x)*.1,uv.y)).a;
   }
-  mat2 rotate2(float a) {float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-  float inside(float distance) {
-    float pixel=clamp(fwidth(distance),.0006,.065);
-    return 1.-smoothstep(-pixel,pixel,distance);
-  }
-  float ruling(float phase) {
-    float band=1.-smoothstep(.22,1.,fwidth(phase));
-    return .5+.5*cos(phase*6.28318)*band;
-  }
-  // Each issue uses a different engraved die. These analytic plates keep
-  // their silhouettes at thumbnail scale and require no extra image upload.
-  vec2 engraving(vec2 uv,vec2 master){
-    if(aspect<1. || edition<1.5) return master;
-    vec2 p=(uv-vec2(.5))*vec2(aspect,1.);
-    if(edition<2.5) {
-      // Pleated sector. The flutes radiate from a single eccentric pivot.
-      vec2 q=p-vec2(-.33,-.32);
-      q.x*=.86;float a=atan(q.y,q.x),r=length(q);
-      float outer=.735+.030*cos(5.*a);
-      float boundary=max(max(.12-a,a-1.44),max(.13-r,r-outer));
-      float fold=ruling(a*21.);
-      return vec2(inside(boundary)*(.27+.36*r+.22*fold),.18+.58*fold);
-    }
-    if(edition<3.5) {
-      // Two long strips return through short, sharply folded junctions.
-      vec2 q=rotate2(.26)*(p-vec2(.04,0.));
-      float x=q.x+.53;
-      float t=clamp(x/1.08,0.,1.);
-      float strip=.24-1.15*min(abs(t-.22),abs(t-.77));
-      float across=(q.y-strip)/(.062+.039*t);
-      float shape=max(abs(across)-1.,max(-x,x-1.08)*14.);
-      float slope=step(.22,t)-step(.50,t)+step(.77,t);
-      return vec2(inside(shape)*(.34+.21*slope+.23*(across*.5+.5)+.10*ruling(across*13.)),.14+.62*slope);
-    }
-    if(edition<4.5) {
-      // Concentric grooves of an off-centre silver record, with a physical bore.
-      vec2 q=rotate2(-.35)*(p-vec2(.16,-.005));
-      q.x*=.86;float rad=length(q),a=atan(q.y,q.x);
-      float band=inside(max(rad-.40,.072-rad));
-      float gleam=.5+.5*cos(2.*a+sight.x*.85-sight.y*.48);
-      return vec2(band*(.28+.40*gleam+.13*ruling(rad*71.)),.48+.42*cos(2.*a));
-    }
-    if(edition<5.5) {
-      // Three foiled lamellae share an axis but bend to independent curvatures.
-      vec2 q=rotate2(-.54)*(p-vec2(.065,-.015));
-      vec2 mask=vec2(0.);
-      for(int j=0;j<3;j++) {
-        float layer=float(j);
-        float bend=.072*sin(q.y*6.+layer*.62);
-        float side=(q.x+.235*(1.-layer)-bend)/.096;
-        float tip=1.-abs(q.y-layer*.045+.05)/.325;
-        float shape=max(abs(side)-max(.06,tip*.76+.24),-tip);
-        float cover=inside(shape);
-        mask+=cover*vec2(.29+.22*clamp(side*.5+.5,0.,1.)+.12*layer+.13*ruling(side*15.),.19+.31*layer);
-      }
-      return mask;
-    }
-    if(edition<6.5) {
-      // A ruled hourglass: straight threads connect two offset elliptic rims.
-      vec2 q=rotate2(-.57)*(p-vec2(.11,0.));
-      float t=q.y/.68+.5, width=.12+.27*pow(abs(2.*t-1.),1.5);
-      float across=(q.x-.11*(t-.5))/width;
-      float shape=max(abs(across)-1.,max(-t,t-1.));
-      float thread=ruling((across+.73*t)*25.);
-      return vec2(inside(shape)*(.33+.25*(1.-across*across)+.28*thread),.45+.34*across);
-    }
-    // Two complementary crescent cuts share a focus, leaving an open gutter.
-    vec2 q=rotate2(-.27)*(p-vec2(.10,.01));
-    vec2 l=q+vec2(.21,0.),r=q-vec2(.18,.025);
-    float left=max(length(l)-.315,.288-length(l-vec2(.11,.035)));
-    float right=max(length(r)-.362,.294-length(r+vec2(.135,.018)));
-    float side=step(right,left);
-    float rings=ruling(mix(length(l),length(r),side)*70.);
-    return vec2(inside(min(left,right))*(.29+.19*side+.14*rings+.21*(q.y+.5)),.18+.56*side);
-  }
   void main(){
-    vec3 m=texture2D(plate,paper).rgb;
-    m.rg=engraving(paper,m.rg);
+    // Fit the engraving without stretching it. Pin the corner typography to
+    // the trim instead of squeezing it when a panoramic work needs a wider cut.
+    float format=aspect<1. ? .625 : 1.6;
+    vec2 fit=max(vec2(1.),vec2(aspect/format,format/aspect));
+    vec2 artUV=(paper-.5)*fit+.5;
+    vec2 corner=step(vec2(.5),paper);
+    vec2 inkUV=corner+(paper-corner)*fit;
+    vec3 m=texture2D(plate,inkUV).rgb;
+    if(useDie>.5) {
+      float tile=edition-2.;
+      vec2 origin=vec2(mod(tile,3.),1.-floor(tile/3.));
+      vec2 inset=vec2(.5/640.,.5/400.);
+      m.rg=texture2D(dies,(origin+clamp(artUV,inset,1.-inset))/vec2(3.,2.)).rg;
+    } else {
+      // A missing secondary sheet still leaves the local master engraved.
+      m.rg=texture2D(plate,artUV).rg;
+    }
     vec2 eye=sight.xy;
     float tilt=dot(eye,vec2(.74,-.64));
     float signedField=paper.x*.76+paper.y*.72+tilt*.96;
@@ -231,7 +197,7 @@ const foilFragment=`
     float lines=.5+.5*cos(arc*6.28318);
     float screening=1.-smoothstep(.25,.65,fwidth(arc));
     stock+=vec3(.027,.039,.041)*pow(lines,7.)*screening*(.22+.78*sweep);
-    float editionHue=aspect<1. || edition<1.5 ? edition*.026 : fract(edition*.289);
+    float editionHue=aspect<1. ? .052 : (edition<1.5 ? .026 : .04+.095*sin(2.14*edition));
     float phase=.15+.51*paper.x-.27*paper.y+.36*m.g+eye.x*.58-eye.y*.68+editionHue;
     vec3 spectrum=.55+.42*cos(6.28318*(phase+vec3(.03,.35,.64)));
     float facet=smoothstep(.055,.84,m.r);
@@ -240,7 +206,7 @@ const foilFragment=`
     pearly+=(.13+.26*sweep)*pow(facet,2.)*vec3(.84,.94,1.);
     vec3 color=mix(stock,pearly,smoothstep(.012,.15,m.r));
     vec2 dim=aspect<1.?vec2(640.,1024.):vec2(1024.,640.);
-    vec2 px=paper*dim;
+    vec2 px=inkUV*dim;
     vec2 num=(px-vec2(dim.x-(aspect<1.?88.:96.),35.))/vec2(22.,31.);
     float ink=max(m.b,max(digit(num,digits.x),digit(num-vec2(.81,0),digits.y)));
     color=mix(color,mix(vec3(.72,.77,.74),vec3(.97,.95,.88),sweep),ink);
@@ -282,10 +248,12 @@ function edgeGeometry(inner,outer,z) {
   const g=new T.BufferGeometry();g.setIndex(ids);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();return g;
 }
 
-export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwork=null}={}) {
+export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwork=null,onArtworkReady}={}) {
   const lease=artwork?null:obtainArtwork(aspect), art=artwork||lease.art;
   const id=Math.min(99,Math.max(0,parseInt(edition,10)||0)),z=.0095;
+  const dies=aspect>=1 && id>=2 && id<=7 ? retainDies() : null;
   const foil=new T.ShaderMaterial({vertexShader:foilVertex,fragmentShader:foilFragment,uniforms:{
+    dies:{value:art.plate},useDie:{value:0},
     plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},edition:{value:id},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
   }});
   const front=frontTexture?new T.MeshBasicMaterial({map:frontTexture}):foil;
@@ -294,6 +262,21 @@ export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwor
   const group=new T.Group();
   group.add(new T.Mesh(faceGeometry(inner,1,z),front),new T.Mesh(faceGeometry(inner,-1,z),foil),new T.Mesh(edgeGeometry(inner,outer,z),edge));
   group.userData.frontMaterial=front;
-  group.userData.dispose=()=>{group.children.forEach(mesh=>mesh.geometry.dispose());if(front!==foil)front.dispose();foil.dispose();edge.dispose();lease?.release();};
+  let disposed=false;
+  if(dies) dies.ready.then(ready=>{
+    if(!ready || disposed) return;
+    foil.uniforms.dies.value=dies.texture;
+    foil.uniforms.useDie.value=1;
+    onArtworkReady?.();
+  });
+  group.userData.dispose=()=>{
+    if(disposed) return;
+    disposed=true;
+    group.children.forEach(mesh=>mesh.geometry.dispose());
+    if(front!==foil) front.dispose();
+    foil.dispose();edge.dispose();
+    if(dies) releaseDies(dies);
+    lease?.release();
+  };
   return group;
 }
