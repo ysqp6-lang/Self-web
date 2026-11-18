@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { cutLens, crownSlope } from './cut-lens.js';
 
 import { hammerRelief } from './hammered.js';
+import { fracturePoint } from './fracture-profile.js';
 
 const surfaceTypes = { optical: 0, fluted: 1, wave: 2, hybrid: 3, hammered: 4 };
 
@@ -31,6 +32,7 @@ export function createGlassGeometry(options = {}) {
   const g = new THREE.BoxGeometry(w, h, t, q.segments,
     (wavy || hammer) ? q.rows : 24, 6);
   const pos = g.attributes.position, v = new THREE.Vector3(), inner = new THREE.Vector3();
+  const normals = g.attributes.normal;
   const shape = new Float32Array(pos.count * 3);
   const surfaceVertices = [];
   function height(x, y, z) {
@@ -51,13 +53,13 @@ export function createGlassGeometry(options = {}) {
   }
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    if (Math.abs(Math.abs(v.z) - t / 2) < .000001 && Math.abs(v.x) < w / 2 - r && Math.abs(v.y) < h / 2 - r) {
-      surfaceVertices.push([i, v.x, v.y, v.z]);
-    }
+    const onFace = Math.abs(normals.getZ(i))>.99 && Math.abs(v.x)<w/2-r && Math.abs(v.y)<h/2-r;
     inner.set(THREE.MathUtils.clamp(v.x, -w / 2 + r, w / 2 - r),
       THREE.MathUtils.clamp(v.y, -h / 2 + r, h / 2 - r),
       THREE.MathUtils.clamp(v.z, -t / 2 + r, t / 2 - r));
     v.sub(inner).normalize().multiplyScalar(r).add(inner);
+    if (p.profile) fracturePoint(v,p.profile,w,h,t);
+    if (onFace) surfaceVertices.push([i,v.x,v.y,v.z]);
     shape.set([v.x,v.y,v.z],i*3);
     v.z = height(v.x, v.y, v.z);
     if (wavy) v.x += .055 * Math.sin(v.y * 1.7);
@@ -403,7 +405,7 @@ export class ArtGlass extends THREE.Mesh {
   }
   update(options) {
     const type=options.type || this.options.type;
-    const geometryKeys=['type','width','height','thickness','bevel'];
+    const geometryKeys=['type','width','height','thickness','bevel','profile'];
     if (type==='hammered') geometryKeys.push('hammerDepth');
     if (type!=='optical') geometryKeys.push('quality');
     if (type==='fluted' || type==='hybrid') geometryKeys.push('fluteDepth','fluteDensity');

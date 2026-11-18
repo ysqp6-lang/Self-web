@@ -27,7 +27,7 @@ export async function mountGallery(current) {
   const composer=new GlassRenderer(gl,quality,false);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
-  const {letters,parts,shards,black}=makeLetters(scene,quality);
+  const {letters,parts,shards,black,kInk}=makeLetters(scene,quality);
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
@@ -139,9 +139,16 @@ export async function mountGallery(current) {
       const dy=i===0?kY+lift:kY+height*(tiers[i]+.094*Math.sin(angle+.4))+.6*lift;
       m.position.set(lerp(worldX(o.x,0),dx,route),lerp(worldY(o.y-scroll*.58,0),dy,route),z*route);
       const scale=lerp(o.height/vh*height/l.height,destScale,route);
-      m.scale.set(scale,scale,scale*lerp(.06,1,route));
-      m.rotation.set(route*(i===0?-.105+.042*Math.sin(scroll/vh*.86):.22*Math.sin(angle+.25*i)),route*(i===0?-.31+.18*Math.sin(scroll/vh*.66):.51*Math.sin(angle+.6)),
-        route*(i===0?-.068+.07*reading+.031*Math.sin(scroll/vh*.87):.26*Math.cos(angle+i)));
+      if(i===0) {
+        const liftOff=ease(.020,.82,travel);
+        m.scale.set(scale,scale,scale*lerp(.006,1,liftOff));
+        m.rotation.set(liftOff*(-.19+.055*Math.sin(scroll/vh*.86)),
+          liftOff*(-.64+.095*Math.sin(scroll/vh*.66)),route*(-.068+.07*reading+.031*Math.sin(scroll/vh*.87)));
+        kInk.uniforms.reveal.value=liftOff;
+      } else {
+        m.scale.set(scale,scale,scale*lerp(.06,1,route));
+        m.rotation.set(route*.22*Math.sin(angle+.25*i),route*.51*Math.sin(angle+.6),route*.26*Math.cos(angle+i));
+      }
       m.updateMatrixWorld();m.visible=scroll>1;
     }
   }
@@ -293,7 +300,7 @@ export async function mountGallery(current) {
     cards.forEach(el=>el.classList.remove('in-reach'));
     for(const key of ['--gallery-bg','--gallery-header','--gallery-rule','--gallery-ink']) document.body.style.removeProperty(key);
     materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
-    letters.forEach(l=>l.mesh.geometry.dispose());black.dispose();flat.dispose();
+    letters.forEach(l=>l.mesh.geometry.dispose());black.dispose();kInk.dispose();flat.dispose();
     [backdrop,heroPhoto,...works.map(w=>w.mesh)].forEach(m=>m.material.dispose());
     composer.dispose();gl.dispose();
   }

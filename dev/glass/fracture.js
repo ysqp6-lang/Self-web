@@ -1,6 +1,7 @@
 import * as THREE from '../../js/glass/vendor/three.module.min.js';
 import { ArtGlass } from '../../js/glass/glass.js';
-import { glyphCuts } from '../../js/glass/glyph-cuts.js';
+import { fractureSolid } from '../../js/glass/fracture-solid.js';
+import { glyphCuts, glyphOutlines } from '../../js/glass/glyph-cuts.js';
 
 function contour(path, points) {
   path.moveTo(...points[0]);
@@ -24,7 +25,7 @@ export class LetterFracture extends ArtGlass {
     glyphCuts.forEach(({ glyph, loops },i) => {
       const shape = contour(new THREE.Shape(),loops[0]);
       shape.holes = loops.slice(1).map(points=>contour(new THREE.Path(),points));
-      const geo = new THREE.ExtrudeGeometry(shape,{depth,bevelThickness:.020,bevelSize:.013,bevelSegments:1,steps:1});
+      const geo = fractureSolid(shape,glyphOutlines.find(letter=>letter.glyph===glyph).loops,depth);
       geo.computeBoundingBox();
       const center = geo.boundingBox.getCenter(new THREE.Vector3());
       const glyphCenter = glyphBounds.get(glyph).getCenter(new THREE.Vector2());
@@ -48,9 +49,9 @@ export class LetterFracture extends ArtGlass {
       for (let j=0; j<geo.attributes.position.count; j++) {
         const p=geo.attributes.position, n=geo.attributes.normal;
         const x=p.getX(j), y=p.getY(j), z=p.getZ(j);
-        const front=(z+.020)/(depth+.040);
+        const front=z/depth;
         const delta=(x-center.x)*slopeX+(y-center.y)*slopeY;
-        const nz=n.getZ(j)/(1+delta/(depth+.040));
+        const nz=n.getZ(j)/(1+delta/depth);
         faceNormal.set(n.getX(j)-nz*front*slopeX,n.getY(j)-nz*front*slopeY,nz).normalize();
         buffers.position.push(x,y,z+front*delta);
         buffers.normal.push(...faceNormal.toArray());

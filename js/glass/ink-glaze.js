@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { smoothExtrusionEdges } from './extrusion-normals.js';
 
 // The normal atlas follows each original stroke, including its counters. The
 // broad body reflection and the narrow glaze reflection have different widths.
@@ -34,30 +35,8 @@ export const inkSurface = `
 
 export function inkCoords(x,y) { return [(x+3.8)/7.6,(y+1.4)/2.8]; }
 
-// ExtrudeGeometry duplicates vertices per triangle. Share curved shoulder normals
-// while keeping the cut ends and the flat cap distinct.
-function smoothGlazeEdges(geometry) {
-  const {position,normal}=geometry.attributes;
-  const adjacent=new Map();
-  for(let i=geometry.groups[0].count;i<position.count;i++){
-    const key=[position.getX(i),position.getY(i),position.getZ(i)]
-      .map(v=>Math.round(v*1e5)).join('/');
-    if(!adjacent.has(key)) adjacent.set(key,[]);
-    adjacent.get(key).push(i);
-  }
-  for(const indices of adjacent.values()){
-    const originals=indices.map(i=>new T.Vector3().fromBufferAttribute(normal,i));
-    indices.forEach((index,i)=>{
-      const sum=new T.Vector3();
-      for(const direction of originals) if(direction.dot(originals[i])>.84) sum.add(direction);
-      sum.normalize();
-      normal.setXYZ(index,sum.x,sum.y,sum.z);
-    });
-  }
-}
-
 export function prepareGlazeGeometry(geometry,center) {
-  smoothGlazeEdges(geometry);
+  smoothExtrusionEdges(geometry);
   const pos=geometry.attributes.position, uv=[];
   for(let i=0;i<pos.count;i++) uv.push(...inkCoords(pos.getX(i)+center.x,pos.getY(i)+center.y));
   geometry.setAttribute('inkUV',new T.Float32BufferAttribute(uv,2));

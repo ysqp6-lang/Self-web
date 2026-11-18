@@ -13,18 +13,18 @@
         "work": 1,
         "link": "./work/eclipse.html",
         "holdSize": [
-          402.14,
-          251.34
+          402.22,
+          251.39
         ],
         "bounds": [
-          464.21,
-          92.55,
-          402.14,
-          251.34
+          465.02,
+          93.35,
+          402.22,
+          251.39
         ],
         "axis": 482.5,
-        "readingDriftPx": 2.7799999999999727,
-        "neighbourTravelPx": 13.050000000000011
+        "readingDriftPx": 3.589999999999975,
+        "neighbourTravelPx": 16.75
       },
       {
         "work": 2,
@@ -79,8 +79,8 @@
       }
     ],
     "idleDraws": [
-      4639,
-      4639
+      4262,
+      4262
     ],
     "reversePixelMean": [
       0.0,
@@ -169,8 +169,8 @@
       }
     ],
     "idleDraws": [
-      3837,
-      3837
+      3883,
+      3883
     ],
     "reversePixelMean": [
       0.0,
@@ -227,27 +227,27 @@
     {
       "panel": 1,
       "story": 0,
-      "pixelsChanged": 33445
+      "pixelsChanged": 17535
     },
     {
       "panel": 2,
       "story": 0.48,
-      "pixelsChanged": 31192
+      "pixelsChanged": 15160
     },
     {
       "panel": 3,
       "story": 1.04,
-      "pixelsChanged": 10174
+      "pixelsChanged": 5063
     },
     {
       "panel": 4,
       "story": 2.13,
-      "pixelsChanged": 12219
+      "pixelsChanged": 4413
     },
     {
       "panel": 5,
       "story": 3.1,
-      "pixelsChanged": 9845
+      "pixelsChanged": 9993
     }
   ],
   "assemblyAngleSweep": [
@@ -307,7 +307,7 @@
       "plateContacts": 0,
       "workContacts": 0,
       "kContacts": 0,
-      "minWorkDepthGap": 1.475,
+      "minWorkDepthGap": 1.49,
       "maxStepWorld": 0.391,
       "opacityLevels": [
         "0.830",
@@ -343,7 +343,7 @@
       "plateContacts": 0,
       "workContacts": 0,
       "kContacts": 0,
-      "minWorkDepthGap": 1.791,
+      "minWorkDepthGap": 1.795,
       "maxStepWorld": 0.533,
       "opacityLevels": [
         "0.830",
@@ -379,7 +379,7 @@
       "plateContacts": 0,
       "workContacts": 0,
       "kContacts": 0,
-      "minWorkDepthGap": 1.702,
+      "minWorkDepthGap": 1.711,
       "maxStepWorld": 0.566,
       "opacityLevels": [
         "0.830",
@@ -415,7 +415,7 @@
       "plateContacts": 0,
       "workContacts": 0,
       "kContacts": 0,
-      "minWorkDepthGap": 1.614,
+      "minWorkDepthGap": 1.624,
       "maxStepWorld": 0.319,
       "opacityLevels": [
         "0.830",
@@ -451,7 +451,7 @@
       "plateContacts": 0,
       "workContacts": 0,
       "kContacts": 0,
-      "minWorkDepthGap": 1.799,
+      "minWorkDepthGap": 1.804,
       "maxStepWorld": 0.533,
       "opacityLevels": [
         "0.830",
@@ -542,7 +542,7 @@
             ]
           ]
         ],
-        "darkKBlackPixels": 5405
+        "darkKBlackPixels": 4670
       },
       "390": {
         "entry": [
@@ -601,8 +601,78 @@
             ]
           ]
         ],
-        "darkKBlackPixels": 1701
+        "darkKBlackPixels": 1821
       }
+    }
+  },
+  "fracturedGlassAndK": {
+    "glyphs": {
+      "y": {
+        "pieces": 6,
+        "relativeOutlineDifference": 1e-07
+      },
+      "s": {
+        "pieces": 6,
+        "relativeOutlineDifference": 9e-07
+      },
+      "o": {
+        "pieces": 6,
+        "relativeOutlineDifference": 1.6e-06
+      },
+      "u": {
+        "pieces": 7,
+        "relativeOutlineDifference": 1e-06
+      },
+      "l": {
+        "pieces": 4,
+        "relativeOutlineDifference": 4e-07
+      }
+    },
+    "workStops": {
+      "1440": [
+        {
+          "projectedCapSeparationPx": 28.7,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 7
+        },
+        {
+          "projectedCapSeparationPx": 28.3,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 7
+        },
+        {
+          "projectedCapSeparationPx": 30.4,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 7
+        },
+        {
+          "projectedCapSeparationPx": 33.2,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 7
+        }
+      ],
+      "390": [
+        {
+          "projectedCapSeparationPx": 23.7,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 6
+        },
+        {
+          "projectedCapSeparationPx": 22.9,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 6
+        },
+        {
+          "projectedCapSeparationPx": 23.6,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 6
+        },
+        {
+          "projectedCapSeparationPx": 25.3,
+          "depthToLetterHeight": 0.358,
+          "shapedPanes": 6
+        }
+      ]
     }
   }
 }
