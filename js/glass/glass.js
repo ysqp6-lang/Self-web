@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { cutLens, crownSlope } from './cut-lens.js';
 
 import { hammerRelief } from './hammered.js';
+import { inkSurface } from './ink-glaze.js';
 
 const surfaceTypes = { optical: 0, fluted: 1, wave: 2, hybrid: 3, hammered: 4 };
 
@@ -82,6 +83,11 @@ const vertexShader = /* glsl */`
   attribute vec3 shapePosition;
   #ifdef ORBIT_PIECES
     attribute float piece, chip;
+    attribute vec2 inkUV;
+    uniform float uPieceGlass[PIECE_COUNT];
+    varying vec2 vInkUV;
+    varying vec3 vInkAxis;
+    varying float vInkCap,vGlassMix;
     uniform mat4 uPiecePose[PIECE_COUNT];
     varying vec3 vShardBack;
     varying float vChip, vPieceThickness;
@@ -115,9 +121,15 @@ const vertexShader = /* glsl */`
       vAnchor=anchor;
     #endif
     #ifdef ORBIT_PIECES
-      mat4 pose=uPiecePose[int(piece)];
+      int id=int(piece);
+      vGlassMix=uPieceGlass[id];
+      if(vGlassMix<0.) { gl_Position=vec4(2.,2.,2.,1.); return; }
+      mat4 pose=uPiecePose[id];
+      vInkUV=inkUV; vInkCap=smoothstep(.1,.97,normal.z);
+      vInkAxis=normalize(mat3(modelViewMatrix)*pose[0].xyz);
       point=(pose*vec4(point,1.)).xyz;
-      localNormal=mat3(pose)*normal;
+      vec3 squaredScale=vec3(dot(pose[0].xyz,pose[0].xyz),dot(pose[1].xyz,pose[1].xyz),dot(pose[2].xyz,pose[2].xyz));
+      localNormal=mat3(pose)*(normal/max(squaredScale,vec3(.000001)));
       vec3 localBack=mat3(pose)*vec3(0.,0.,1.);
       vShardBack=normalMatrix*localBack;
       vPieceThickness=length(localBack);
@@ -134,8 +146,8 @@ const vertexShader = /* glsl */`
 const fragmentShader = /* glsl */`
   uniform float uLetterGlass;
   #ifdef ORBIT_PIECES
-    uniform float uVitrify;
-    uniform vec3 uInk;
+    varying float vGlassMix;
+    ${inkSurface}
     varying vec3 vShardBack;
     varying float vChip, vPieceThickness;
   #endif
@@ -363,7 +375,7 @@ const fragmentShader = /* glsl */`
     #endif
     #ifdef ORBIT_PIECES
       color=mix(color,reflection*absorption,.18*vChip);
-      color=mix(uInk*(.72+.28*max(0.,N.z)),color,uVitrify);
+      color=mix(kilnGlaze(N,vViewPosition),color,vGlassMix);
     #endif
     if (uDebug == 1) color = N * .5 + .5;
     if (uDebug == 2) color = reflection;
@@ -440,6 +452,11 @@ export class GlassRenderer {
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.copyMaterial); this.copyScene.add(this.quad);
     this.glassScene = new THREE.Scene();
+    this.layerOrder=[];
+    this.depths=new WeakMap();
+    this.frustum=new THREE.Frustum();
+    this.viewMatrix=new THREE.Matrix4();
+    this.center=new THREE.Vector3();
     this.width = 1; this.height = 1;
   }
   setSize(w, h) {
@@ -466,8 +483,21 @@ export class GlassRenderer {
     r.autoClear = true; r.setRenderTarget(this.opaque); r.render(scene, camera);
     let current = this.opaque.texture;
     camera.updateMatrixWorld();
-    const depth = g => g.getWorldPosition(new THREE.Vector3()).applyMatrix4(camera.matrixWorldInverse).z;
-    const sorted = enabled ? glasses.filter(g => g.visible).slice().sort((a, b) => depth(a)-depth(b)) : [];
+    const sorted=this.layerOrder;
+    sorted.length=0;
+    if(enabled){
+      this.frustum.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      for(const g of glasses){
+        if(!g.visible) continue;
+        g.updateMatrixWorld();
+        // A pane travels into view geometrically. While it is fully outside the
+        // frustum it needs neither a glass draw nor a full-screen colour copy.
+        if(g.frustumCulled && !this.frustum.intersectsObject(g)) continue;
+        this.depths.set(g,this.center.setFromMatrixPosition(g.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z);
+        sorted.push(g);
+      }
+      sorted.sort((a,b)=>this.depths.get(a)-this.depths.get(b));
+    }
     sorted.forEach((g, i) => {
       const target = this.targets[i % 2]; this.copy(current, target);
       const u = g.material.uniforms;
@@ -476,8 +506,7 @@ export class GlassRenderer {
       u.uProjection.value.copy(camera.projectionMatrix); u.uInverseView.value.copy(camera.matrixWorld);
       u.uNear.value = camera.near; u.uFar.value = camera.far; u.uDark.value = Number(dark);
       u.uBackground.value.copy(background);
-      g.updateMatrixWorld();
-      const m = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, g.matrixWorld);
+      const m = this.viewMatrix.multiplyMatrices(camera.matrixWorldInverse, g.matrixWorld);
       u.uNormalMatrix.value.getNormalMatrix(m);
       u.uThicknessScale.value=Math.hypot(m.elements[8],m.elements[9],m.elements[10]);
       u.uBackNormal.value.set(0, 0, 1).transformDirection(m);

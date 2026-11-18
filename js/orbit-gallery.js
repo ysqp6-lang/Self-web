@@ -1,8 +1,8 @@
 import * as T from './glass/vendor/three.module.min.js';
-import { ArtGlass, GlassRenderer } from './glass/glass.js';
+import { GlassRenderer } from './glass/glass.js';
 import { makeLetters } from './glass/orbit-letters.js';
 
-import { createReeds, poseReeds } from './glass/gallery-reeds.js';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -18,6 +18,8 @@ export async function mountGallery(current) {
   const images=cards.map(el=>el.querySelector('img'));
   await Promise.all([document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())]);
   if(!current()) return;
+  const relief=await new T.TextureLoader().loadAsync(new URL('./glass/ink-relief.png',import.meta.url).href);
+  if(!current()){relief.dispose();return;}
 
   const canvas=document.createElement('canvas');canvas.className='gallery-canvas';canvas.setAttribute('aria-hidden','true');
   const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -27,10 +29,7 @@ export async function mountGallery(current) {
   const composer=new GlassRenderer(gl,quality,false);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
-  const {letters,parts,shards,face,edge}=makeLetters(scene,quality);
-  scene.add(new T.HemisphereLight(0xfff9ef,0x544b60,1.75));
-  const key=new T.DirectionalLight(0xfff8f0,2.3);key.position.set(-3,5,6);scene.add(key);
-  const rim=new T.DirectionalLight(0xb1a7d3,2.6);rim.position.set(3,2,-2);scene.add(rim);
+  const {letters,parts,shards,glaze}=makeLetters(scene,quality,relief);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
   function imagePlane(img) {
@@ -64,18 +63,12 @@ export async function mountGallery(current) {
         gl_FragColor=vec4(mix(base,halo,light*.79+horizon*dusk*.15),1.);
       }`
   }));scene.add(backdrop);
-  const pane=new ArtGlass({type:'hybrid',quality,width:1.67,height:2.35,thickness:.15,fluteDensity:19,fluteDepth:.014,waveAmplitude:.21,waveFrequency:1.13,roughness:.038,refractionStrength:.53});
-  const lens=new ArtGlass({type:'optical',quality,width:1.62,height:.87,thickness:.27,bevel:.088,refractionStrength:.84,edgeColor:'#b1adb9'});
-  const wave=new ArtGlass({type:'wave',quality,width:1.64,height:2.12,thickness:.16,waveAmplitude:.125,waveFrequency:1.18,roughness:.10,refractionStrength:.7});
-
-  const hammer=new ArtGlass({type:'hammered',quality,width:1.53,height:1.29,thickness:.18,hammerDepth:.051,roughness:.035});
-  const reeds=createReeds(quality);
-  const materials=[pane,lens,wave,hammer,...reeds,shards];
-  for(const glass of materials) glass.material.uniforms.uTraceDistance.value=8.5;
+  const glassOrbits=createGlassOrbits(quality,mobile);
+  const materials=[...glassOrbits.map(p=>p.mesh),shards];
+  for(const glass of materials) glass.material.uniforms.uTraceDistance.value=16;
   const bg=colour('#faf8f3'), halo=colour('#fffaf0'), text=colour('#211e23');
   const warm=colour('#faf8f3'), middle=colour('#bdb7c1'), night=colour('#14121b'), glow=colour('#51465c');
   const darkInk=colour('#242027'),lightInk=colour('#e8e5eb');
-  const rock=colour('#17161b'), silver=colour('#797282'), graphite=colour('#39333f'), purple=colour('#63566e');
   const V=new T.Vector3(),target=new T.Vector3(),sc=new T.Vector3(),q=new T.Quaternion(),angles=new T.Euler();
   const corners=[[-.5,.5],[.5,.5],[-.5,-.5],[.5,-.5]];
   const ctx=document.createElement('canvas').getContext('2d');
@@ -139,47 +132,59 @@ export async function mountGallery(current) {
       const l=letters[i],m=l.mesh,o=origins[i];
       const route=ease(.025+i*.009,1,travel);
       const angle=positions[i]+travel*2.28+Math.max(0,scroll-arrival)/vh*1.20;
-      const size= i===0 ? lerp(mobile?.18:.222,mobile?.133:.152,reading)*height : height*(mobile?.73:1)*([0,.15,.119,.142,.126,.13][i]);
+      const size= i===0 ? lerp(mobile?.198:.246,mobile?.148:.170,reading)*height : height*(mobile?.73:1)*([0,.15,.119,.142,.126,.13][i]);
       const destScale=size/l.height;
       const z=i===0?-.16-reading*.28:Math.cos(angle)*1.17-.34;
       const dx=i===0?0:R*.82*Math.sin(angle);
-      const dy=i===0?kY:kY+height*(tiers[i]+.075*Math.sin(angle+.4));
+      const lift=height*.012*Math.sin((scroll-arrival)/vh*.94)*route;
+      const dy=i===0?kY+lift:kY+height*(tiers[i]+.094*Math.sin(angle+.4))+.6*lift;
       m.position.set(lerp(worldX(o.x,0),dx,route),lerp(worldY(o.y-scroll*.58,0),dy,route),z*route);
       const scale=lerp(o.height/vh*height/l.height,destScale,route);
       m.scale.set(scale,scale,scale*lerp(.06,1,route));
-      m.rotation.set(route*(i===0?-.105:.22*Math.sin(angle+.25*i)),route*(i===0?-.31+.18*Math.sin(scroll/vh*.66):.51*Math.sin(angle+.6)),
-        route*(i===0?-.068+.07*reading:.26*Math.cos(angle+i)));
+      m.rotation.set(route*(i===0?-.105+.042*Math.sin(scroll/vh*.86):.22*Math.sin(angle+.25*i)),route*(i===0?-.31+.18*Math.sin(scroll/vh*.66):.51*Math.sin(angle+.6)),
+        route*(i===0?-.068+.07*reading+.031*Math.sin(scroll/vh*.87):.26*Math.cos(angle+i)));
       m.updateMatrixWorld();m.visible=scroll>1;
     }
   }
 
   const burstDirections=[0,-.48,-1.86,3.0,.65,1.99];
-  function positionShards(burst,story,reading){
-    shards.visible=burst>0;
-    if(!shards.visible)return;
-    const u=shards.material.uniforms;
-    u.uVitrify.value=ease(.015,.41,burst);u.uInk.value.copy(face.color);
-    u.uOpacity.value=lerp(1,.79,reading);
-    letters.slice(1).forEach(l=>{l.mesh.visible=false;});
-    // A shared viewport-space ellipse keeps even the nearest pieces inside the
-    // frame. Their individual depth still drives foreshortening and occlusion.
-    for(const p of parts){
+  const crackOrder=[0,.08,.00,.14,.045,.19];
+  function positionShards(scroll,story,reading) {
+    // Crack the travelling glyphs in sequence; the K remains a separate solid.
+    const begin=.24*arrival, span=arrival+.43*vh-begin;
+    const time=(scroll-begin)/span;
+    const glassness=shards.material.uniforms.uPieceGlass.value;
+    shards.visible=time>0;
+    if(!shards.visible) return;
+    shards.material.uniforms.uOpacity.value=lerp(1,.82,reading);
+    for(const p of parts) {
       const parent=letters[p.letter].mesh, i=p.id;
+      const local=time-crackOrder[p.letter];
+      if(local<=0){glassness[i]=-1;continue;}
+      parent.visible=false;
+      const delay=.062*(.5+.5*Math.sin(i*2.36));
+      const separation=ease(delay,.80+delay,local);
+      glassness[i]=ease(.085+delay,.64+delay,local);
       V.copy(p.local).applyMatrix4(parent.matrixWorld);
-      const a=burstDirections[p.letter]+.62*Math.sin(p.radial)+.16*p.local.y+.075*Math.sin(story*.71+i);
-      const depth=.42+1.32*Math.sin(i*1.91+story*.24);
-      const rx=.36+.070*Math.sin(i*1.6), ry=.279+.081*Math.cos(i*1.9);
-      target.set(worldX(vw*(.5+rx*Math.cos(a)),depth),worldY(headerH+(vh-headerH)*(.49-ry*Math.sin(a)),depth),depth);
-      const scale=parent.scale.x*lerp(1,(i%4===0?.99:.73)*(mobile?.8:1),burst);
-      const radius=p.radius*scale, near=depth+radius;
-      const left=worldX(10,near)+radius, right=worldX(vw-10,near)-radius;
-      target.x=clamp(target.x,left,right);
+      const a=burstDirections[p.letter]+.61*Math.sin(p.radial)+.15*p.local.y+
+        .15*Math.sin(story*.75+i)+.16*story;
+      const depth=.30+1.12*Math.sin(i*1.91+story*.39);
+      const rx=.375+.055*Math.sin(i*1.6), ry=.30+.065*Math.cos(i*1.9);
+      target.set(worldX(vw*(.5+rx*Math.cos(a)),depth),
+        worldY(headerH+(vh-headerH)*(.49-ry*Math.sin(a)),depth),depth);
+      const shrink=lerp(1,(i%4===0?.99:.73)*(mobile?.8:1),separation);
+      const radius=p.radius*parent.scale.x*shrink, near=depth+radius;
+      target.x=clamp(target.x,worldX(10,near)+radius,worldX(vw-10,near)-radius);
       target.y=clamp(target.y,worldY(vh-16,near)+radius,worldY(headerH+12,near)-radius);
-      V.lerp(target,burst);
-      angles.set(burst*(.3+1.12*Math.sin(i*1.31))+story*.07*burst,
-        burst*(.25+1.36*Math.cos(i*.93)),burst*(.32+1.23*Math.sin(i*1.53)));
+      V.lerp(target,separation);
+      // Short, curved departures retain the letter's momentum before fanning out.
+      const arc=Math.sin(Math.PI*separation);
+      V.x+=arc*.12*Math.cos(a); V.y+=arc*.19*Math.sin(a+.75);
+      angles.set(separation*(.3+1.12*Math.sin(i*1.31)+story*.085),
+        separation*(.25+1.36*Math.cos(i*.93)),separation*(.32+1.23*Math.sin(i*1.53)));
       q.setFromEuler(angles).premultiply(parent.quaternion);
-      sc.setScalar(scale);p.matrix.compose(V,q,sc);
+      sc.copy(parent.scale).multiplyScalar(shrink);
+      p.matrix.compose(V,q,sc);
     }
   }
 
@@ -239,8 +244,7 @@ export async function mountGallery(current) {
     halo.copy(warm).lerp(glow,ease(.07,.94,dark));
     const luminance=bg.r*.2126+bg.g*.7152+bg.b*.0722;
     text.copy(luminance>.195 ? darkInk : lightInk);
-    face.color.copy(rock).lerp(silver,dark);edge.color.copy(graphite).lerp(purple,dark);
-    edge.emissive.copy(purple).multiplyScalar(.16*dark);face.roughness=.53;
+    glaze.uniforms.uDusk.value=dark;
     const b=backdrop.material.uniforms;b.base.value.copy(bg);b.halo.value.copy(halo);b.dusk.value=dark;
     const css=document.body.style;
     css.setProperty('--gallery-bg','#'+bg.getHexString());css.setProperty('--gallery-ink','#'+text.getHexString());
@@ -249,7 +253,6 @@ export async function mountGallery(current) {
   }
   function frame(scroll){
     const travel=clamp(scroll/arrival,0,1);
-    const burst=ease(arrival+.04*vh,first-.12*vh,scroll);
     const raw=(scroll-first)/beat;
     const reveal=ease(first-.57*vh,first-.035*vh,scroll);
     const reading=ease(arrival+.14*vh,first+.10*vh,scroll);
@@ -260,44 +263,17 @@ export async function mountGallery(current) {
     if(scroll<=1 || scroll>end+2)return;
     positionPhoto(scroll);
     // Put the studio wall exactly below the original cover caption as it scrolls up.
-    const z=-3.8, boundary=Math.max(0,start-scroll);
+    const z=-10.2, boundary=Math.max(0,start-scroll);
     backdrop.visible=boundary<vh;
     backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
     backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
     positionLetters(scroll,travel,reading);
     const story=Math.max(0,raw+.65);
-    positionShards(burst,story,reading);
+    positionShards(scroll,story,reading);
     works.forEach((w,i)=>cardPose(w,i,raw,reveal));
-    const drift=(scroll-first)/vh;
-    const glassIn=ease(.17,.80,travel);
-    poseReeds(reeds,raw,glassIn,drift,{mobile,width:vw,height:vh,worldX,worldY});
-    pane.visible=glassIn>.002;
-    pane.position.set(W*(-.26+.077*Math.sin(drift*1.23+.35)),height*(-.093+.17*Math.sin(drift*.89)),1.27+1.3*Math.cos(drift*.91));
-    pane.rotation.set(.13+.18*Math.sin(drift*.81),-.34+.33*Math.sin(drift*.95),-.21+.16*Math.sin(drift*1.19));
-    const narrow=mobile?.55:1;
-    pane.scale.setScalar(narrow*lerp(.66,1,glassIn));pane.material.uniforms.uOpacity.value=glassIn*lerp(.86,.65,reading);
-    lens.visible=glassIn>.15;
-    const lensDepth=1.50+1.32*Math.cos(raw*1.47+.27);
-    const lensX=.55+.16*Math.sin(raw*1.16+.40);
-    const lensY=.49-.246*Math.cos(raw*Math.PI);
-    lens.position.set(worldX(vw*lensX,lensDepth),worldY(vh*lensY,lensDepth),lensDepth);
-    lens.rotation.set(-.24,.40+.23*Math.sin(drift*.83),.44+.16*Math.sin(drift*.77));
-    lens.scale.setScalar(narrow*lerp(.50,.88,glassIn));
-    lens.material.uniforms.uOpacity.value=glassIn*.87;
-    // The two pieces occupy the same right-hand part of the room at different
-    // stations. The incoming relief travels through the lower picture's edge.
-    const handover=ease(.42,.90,raw);
-    wave.visible=!mobile && burst>.06 && handover<1;
-    hammer.visible=handover>.002 && raw<2.6;
-    const hammerFade=handover*(1-ease(2.08,2.6,raw));
-    hammer.position.set(worldX(vw*(.68+.073*Math.sin(raw*1.7)),2.7),
-      worldY(vh*(.60+.14*Math.cos(raw*1.28)),2.7),2.7);
-    hammer.rotation.set(.22,-.34+.18*Math.sin(raw),.18);
-    hammer.scale.setScalar(mobile?.52:.91);
-    hammer.material.uniforms.uOpacity.value=hammerFade*.82;
-    wave.position.set(W*(.20+.089*Math.sin(drift*1.38)),height*(-.18+.106*Math.sin(drift*1.12)),1.55+1.32*Math.sin(drift*1.33));
-    wave.rotation.set(.26,-.43+.36*Math.sin(drift*1.06),.24-.15*Math.cos(drift));
-    wave.scale.setScalar(.82);wave.material.uniforms.uOpacity.value=burst*.70*(1-handover);
+    poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
+      width:vw,height:vh,header:headerH,mobile,worldX,worldY
+    });
     root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);
   }
@@ -318,7 +294,7 @@ export async function mountGallery(current) {
     cards.forEach(el=>el.classList.remove('in-reach'));
     for(const key of ['--gallery-bg','--gallery-header','--gallery-rule','--gallery-ink']) document.body.style.removeProperty(key);
     materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
-    letters.forEach(l=>l.mesh.geometry.dispose());face.dispose();edge.dispose();flat.dispose();
+    letters.forEach(l=>l.mesh.geometry.dispose());glaze.dispose();relief.dispose();flat.dispose();
     [backdrop,heroPhoto,...works.map(w=>w.mesh)].forEach(m=>m.material.dispose());
     composer.dispose();gl.dispose();
   }

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#eeece6">
+  <title>墨青釉 · Kysoul 字标材质样片</title>
+  <link rel="icon" href="../../assets/favicon/favicon-32x32.png">
+  <link rel="stylesheet" href="study.css">
+</head>
+<body>
+<header><a class="brand" href="../../" aria-label="返回 Kysoul 首页">Kysoul</a><span>字标材质样片</span></header>
+<main>
+  <div class="heading"><h1>墨青釉<span>Ink glaze</span></h1><a href="#comparison">看首页同机位对照 ↘</a></div>
+  <section class="stage" id="stage" aria-label="三维材质样片">
+    <img class="poster" src="ink-study.webp" width="980" height="700" alt="墨青釉 K 的近景实拍">
+    <canvas tabindex="0" aria-label="拖动或使用方向键旋转字形，Home 键复位"></canvas>
+    <div id="status" role="status" hidden></div>
+    <button id="reset" type="button" title="恢复初始角度">复位 ↺</button>
+    <div class="hint">拖动旋转<span> · </span>方向键微调</div>
+  </section>
+  <div class="tools">
+    <fieldset><legend>字形</legend><button type="button" data-form="k" aria-pressed="true">K 特写</button><button type="button" data-form="word" aria-pressed="false">完整字标</button></fieldset>
+    <fieldset><legend>背景</legend><button type="button" data-env="paper" aria-pressed="true">暖白</button><button type="button" data-env="dark" aria-pressed="false">暗场</button><button type="button" data-env="mountain" aria-pressed="false">山景</button></fieldset>
+    <fieldset><legend>表面</legend><button type="button" data-finish="glaze" aria-pressed="true">墨青釉</button><button type="button" data-finish="titanium" aria-pressed="false">上次的石墨钛</button></fieldset>
+    <label class="light">灯位<input type="range" min="-75" max="75" value="0" aria-label="棚灯角度"></label>
+  </div>
+  <section id="comparison">
+    <h2>首页同机位对照</h2>
+    <div class="proof">
+      <figure><a href="home-previous.webp"><img src="home-previous.webp" loading="lazy" width="1240" height="690" alt="同一机位的石墨钛字母"></a><figcaption>上次的石墨钛</figcaption></figure>
+      <figure><a href="home-ink.webp"><img src="home-ink.webp" loading="lazy" width="1240" height="690" alt="同一滚动位置的墨青釉字母"></a><figcaption>墨青釉</figcaption></figure>
+    </div>
+  </section>
+</main>
+<script>
+  const info = document.querySelector('#status');
+  if (location.protocol === 'file:') {
+    info.innerHTML = '<a href="http://127.0.0.1:4173/dev/type/">在本机预览中旋转字形 ↗</a>';
+    info.hidden = false;
+  } else {
+    import('./study.js').catch(() => {
+      info.textContent = '已显示实拍，可向下查看首页对照。';
+      info.hidden = false;
+    });
+  }
+</script>
+</body>
+</html>

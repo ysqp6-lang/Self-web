@@ -79,8 +79,8 @@
       }
     ],
     "idleDraws": [
-      3641,
-      3641
+      4666,
+      4666
     ],
     "reversePixelMean": [
       0.0,
@@ -169,8 +169,8 @@
       }
     ],
     "idleDraws": [
-      3274,
-      3274
+      3837,
+      3837
     ],
     "reversePixelMean": [
       0.0,
@@ -216,7 +216,7 @@
   "desktopAnimationSample": {
     "frames": 133,
     "p50Ms": 16.699999999999818,
-    "p95Ms": 16.700000000000273,
+    "p95Ms": 16.799999999999727,
     "buffer": [
       1649,
       1030
@@ -227,27 +227,27 @@
     {
       "panel": 1,
       "story": 0,
-      "pixelsChanged": 56725
+      "pixelsChanged": 33445
     },
     {
       "panel": 2,
       "story": 0.48,
-      "pixelsChanged": 19841
+      "pixelsChanged": 31192
     },
     {
       "panel": 3,
       "story": 1.04,
-      "pixelsChanged": 27307
+      "pixelsChanged": 10174
     },
     {
       "panel": 4,
       "story": 2.13,
-      "pixelsChanged": 51393
+      "pixelsChanged": 12219
     },
     {
       "panel": 5,
       "story": 3.1,
-      "pixelsChanged": 23596
+      "pixelsChanged": 9845
     }
   ],
   "assemblyAngleSweep": [
@@ -299,5 +299,187 @@
         20607
       ]
     }
-  ]
+  ],
+  "glassOrbitsAndFracture": {
+    "1440x900": {
+      "panes": 9,
+      "count": 520,
+      "plateContacts": 0,
+      "workContacts": 0,
+      "kContacts": 0,
+      "minWorkDepthGap": 1.475,
+      "maxStepWorld": 0.391,
+      "opacityLevels": [
+        "0.830",
+        "0.900"
+      ],
+      "firstSamples": [],
+      "fractureStarts": [
+        [
+          0.241,
+          1
+        ],
+        [
+          0.302,
+          2
+        ],
+        [
+          0.347,
+          3
+        ],
+        [
+          0.422,
+          4
+        ],
+        [
+          0.482,
+          5
+        ]
+      ]
+    },
+    "390x844": {
+      "panes": 7,
+      "count": 520,
+      "plateContacts": 0,
+      "workContacts": 0,
+      "kContacts": 0,
+      "minWorkDepthGap": 1.791,
+      "maxStepWorld": 0.533,
+      "opacityLevels": [
+        "0.830",
+        "0.900"
+      ],
+      "firstSamples": [],
+      "fractureStarts": [
+        [
+          0.252,
+          1
+        ],
+        [
+          0.315,
+          2
+        ],
+        [
+          0.378,
+          3
+        ],
+        [
+          0.482,
+          4
+        ],
+        [
+          0.545,
+          5
+        ]
+      ]
+    },
+    "780x1024": {
+      "panes": 9,
+      "count": 520,
+      "plateContacts": 0,
+      "workContacts": 0,
+      "kContacts": 0,
+      "minWorkDepthGap": 1.702,
+      "maxStepWorld": 0.566,
+      "opacityLevels": [
+        "0.830",
+        "0.900"
+      ],
+      "firstSamples": [],
+      "fractureStarts": [
+        [
+          0.247,
+          1
+        ],
+        [
+          0.315,
+          2
+        ],
+        [
+          0.382,
+          3
+        ],
+        [
+          0.472,
+          4
+        ],
+        [
+          0.562,
+          5
+        ]
+      ]
+    },
+    "960x540": {
+      "panes": 9,
+      "count": 520,
+      "plateContacts": 0,
+      "workContacts": 0,
+      "kContacts": 0,
+      "minWorkDepthGap": 1.614,
+      "maxStepWorld": 0.319,
+      "opacityLevels": [
+        "0.830",
+        "0.900"
+      ],
+      "firstSamples": [],
+      "fractureStarts": [
+        [
+          0.242,
+          1
+        ],
+        [
+          0.302,
+          2
+        ],
+        [
+          0.339,
+          3
+        ],
+        [
+          0.411,
+          4
+        ],
+        [
+          0.471,
+          5
+        ]
+      ]
+    },
+    "360x800": {
+      "panes": 7,
+      "count": 520,
+      "plateContacts": 0,
+      "workContacts": 0,
+      "kContacts": 0,
+      "minWorkDepthGap": 1.799,
+      "maxStepWorld": 0.533,
+      "opacityLevels": [
+        "0.830",
+        "0.900"
+      ],
+      "firstSamples": [],
+      "fractureStarts": [
+        [
+          0.252,
+          1
+        ],
+        [
+          0.315,
+          2
+        ],
+        [
+          0.378,
+          3
+        ],
+        [
+          0.483,
+          4
+        ],
+        [
+          0.546,
+          5
+        ]
+      ]
+    }
+  }
 }
