@@ -1,8 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
 
-import { cutLens } from './cut-lens.js';
+import { cutLens, crownSlope } from './cut-lens.js';
 
-const surfaceTypes = { optical: 0, fluted: 1, wave: 2, hybrid: 3 };
+import { hammerRelief } from './hammered.js';
+
+const surfaceTypes = { optical: 0, fluted: 1, wave: 2, hybrid: 3, hammered: 4 };
 
 export const QUALITY = {
   low: { segments: 96, rows: 36, pixelRatio: 1, maxPixels: 850000, samples: 0 },
@@ -12,7 +14,7 @@ export const QUALITY = {
 
 const defaults = {
   type: 'fluted', width: 3, height: 4, thickness: .18, bevel: .065,
-  fluteDensity: 24, fluteDepth: .017, waveAmplitude: .16, waveFrequency: 2.1,
+  hammerDepth: .061, fluteDensity: 24, fluteDepth: .017, waveAmplitude: .16, waveFrequency: 2.1,
   ior: 1.5, refractionStrength: 1, roughness: .035, opacity: 1,
   edgeColor: '#aeb9c8', quality: 'medium', position: [0, 0, 0], rotation: [0, 0, 0],
 };
@@ -23,10 +25,11 @@ export function createGlassGeometry(options = {}) {
   const { width: w, height: h, thickness: t } = p;
   if (p.type === 'optical') return cutLens(p);
   const wavy = p.type === 'wave' || p.type === 'hybrid';
+  const hammer = p.type === 'hammered' ? hammerRelief(w,h) : null;
   const ribbed = p.type === 'fluted' || p.type === 'hybrid';
   const r = Math.min(p.bevel, t * .46, w * .1, h * .1);
   const g = new THREE.BoxGeometry(w, h, t, q.segments,
-    wavy ? q.rows : 24, 6);
+    (wavy || hammer) ? q.rows : 24, 6);
   const pos = g.attributes.position, v = new THREE.Vector3(), inner = new THREE.Vector3();
   const shape = new Float32Array(pos.count * 3);
   const surfaceVertices = [];
@@ -43,6 +46,7 @@ export function createGlassGeometry(options = {}) {
       const phase = ((x+sweep) / w + .5) * Math.PI * 2 * p.fluteDensity + .13 * Math.sin(y * 1.4 + x * 2.1);
       z += p.fluteDepth * (Math.cos(phase) + .12 * Math.cos(phase * 2 + .3)) * edge * front;
     }
+    if (hammer && front>0) z+=Math.min(t*.40,p.hammerDepth)*hammer(x,y)*front*edge;
     return z;
   }
   for (let i = 0; i < pos.count; i++) {
@@ -155,7 +159,11 @@ const fragmentShader = /* glsl */`
     varying float vAnchor;
   #endif
   varying vec3 vShape;
-  float surfaceHeight(vec2 p) {
+  float reedPhase(vec2 p) {
+    float sweep=uType==3 ? .42*sin(p.y*1.06+.52*p.x)+.17*p.y : 0.;
+    return ((p.x+sweep)/uDimensions.x+.5)*6.2831853*uDensity+.13*sin(p.y*1.4+p.x*2.1);
+  }
+  float surfaceHeight(vec2 p, vec2 reedFilter) {
     float x=p.x, y=p.y;
     float height=0.;
     if(uType>=2) {
@@ -164,9 +172,8 @@ const fragmentShader = /* glsl */`
     }
     if((uType==1 || uType==3) && vShape.z>0.) {
       vec2 edge=smoothstep(vec2(0.),vec2(.12),uDimensions.xy*.5-abs(p));
-      float sweep=uType==3 ? .42*sin(y*1.06+.52*x)+.17*y : 0.;
-      float phase=((x+sweep)/uDimensions.x+.5)*6.2831853*uDensity+.13*sin(y*1.4+x*2.1);
-      height+=uFluteDepth*(cos(phase)+.12*cos(phase*2.+.3))*edge.x*edge.y;
+      float phase=reedPhase(p);
+      height+=uFluteDepth*(reedFilter.x*cos(phase)+.12*reedFilter.y*cos(phase*2.+.3))*edge.x*edge.y;
     }
     return height;
   }
@@ -188,8 +195,8 @@ const fragmentShader = /* glsl */`
       // Solve for the shallow parabolic crown when a ray enters via a side or the back.
       vec2 origin=entry.xy/uDimensions.xy, dir=ray.xy/uDimensions.xy;
       float q=.96*uThickness;
-      float a=q*dot(dir,dir), b=ray.z+2.*q*dot(origin,dir);
-      float c=entry.z-.62*uThickness+q*dot(origin,origin);
+      float a=q*dot(dir,dir), b=ray.z-${crownSlope}*uThickness*dir.x+2.*q*dot(origin,dir);
+      float c=entry.z-(.62+${crownSlope}*origin.x)*uThickness+q*dot(origin,origin);
       float t=-1.;
       if(a>.000001) {
         float det=b*b-4.*a*c;
@@ -197,7 +204,7 @@ const fragmentShader = /* glsl */`
       } else if(b>.00001) t=-c/b;
       if(t>.0002 && t<nearest) {
         nearest=t;
-        planeNormal=vec3(2.*q*(origin+t*dir)/uDimensions.xy,1.);
+        planeNormal=vec3((2.*q*(origin+t*dir)-vec2(${crownSlope}*uThickness,0.))/uDimensions.xy,1.);
       }
       if(nearest<1e4) {
         path=nearest;
@@ -230,7 +237,7 @@ const fragmentShader = /* glsl */`
     base *= 1.-.68*softbox(r,normalize(vec3(.25,.10,-1.)),vec3(.97,0.,.24),vec2(.37,.9),.1);
     float sweep = exp(-pow(abs(r.y+.28*r.x-.09)/(.17+uRoughness),2.))*smoothstep(-.78,.82,-r.z);
     base += sweep * mix(vec3(.52,.54,.56),vec3(.35,.39,.46),uDark);
-    return base + key*mix(vec3(1.75,1.65,1.5),vec3(.86,.88,.94),uDark)
+    return base + key*mix(vec3(1.52,1.46,1.35),vec3(.72,.75,.79),uDark)
       + top*mix(vec3(1.55),vec3(.78,.81,.89),uDark)
       + rim*mix(vec3(.95),vec3(.46,.44,.61),uDark);
   }
@@ -246,12 +253,20 @@ const fragmentShader = /* glsl */`
   void main() {
     vec2 uv = gl_FragCoord.xy / uResolution;
     float z = -vViewPosition.z;
+    vec2 reedFilter=vec2(1.);
+    if(uType==1 || uType==3) {
+      // At grazing angles a pixel may span multiple grooves. Integrate the two
+      // Fourier components of the relief over that footprint before refraction.
+      float phase=reedPhase(vShape.xy);
+      vec2 bandwidth=vec2(1.,2.)*length(vec2(dFdx(phase),dFdy(phase)));
+      reedFilter=exp(-bandwidth*bandwidth/24.);
+    }
     if (viewDepth(texture2D(uDepth, uv).r) < z - .008) discard;
     vec3 N = normalize(vNormal), I = normalize(vViewPosition);
-    if(uType>0 && abs(vShape.z)>uDimensions.z*.5-.00001) {
+    if(uType>0 && uType<=3 && abs(vShape.z)>uDimensions.z*.5-.00001) {
       float e=.0005;
-      float dx=(surfaceHeight(vShape.xy+vec2(e,0.))-surfaceHeight(vShape.xy-vec2(e,0.)))/(2.*e);
-      float dy=(surfaceHeight(vShape.xy+vec2(0.,e))-surfaceHeight(vShape.xy-vec2(0.,e)))/(2.*e);
+      float dx=(surfaceHeight(vShape.xy+vec2(e,0.),reedFilter)-surfaceHeight(vShape.xy-vec2(e,0.),reedFilter))/(2.*e);
+      float dy=(surfaceHeight(vShape.xy+vec2(0.,e),reedFilter)-surfaceHeight(vShape.xy-vec2(0.,e),reedFilter))/(2.*e);
       float shear=uType>=2 ? .0935*cos(vShape.y*1.7) : 0.;
       N=normalize(uNormalMatrix*(normalize(vec3(-dx,dx*shear-dy,1.))*sign(vShape.z)));
     }
@@ -382,6 +397,7 @@ export class ArtGlass extends THREE.Mesh {
   update(options) {
     const type=options.type || this.options.type;
     const geometryKeys=['type','width','height','thickness','bevel'];
+    if (type==='hammered') geometryKeys.push('hammerDepth');
     if (type!=='optical') geometryKeys.push('quality');
     if (type==='fluted' || type==='hybrid') geometryKeys.push('fluteDepth','fluteDensity');
     if (type==='wave' || type==='hybrid') geometryKeys.push('waveAmplitude','waveFrequency');

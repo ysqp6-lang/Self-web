@@ -32,7 +32,7 @@
         <div id="failure" role="alert" hidden>当前浏览器无法创建三维场景。请在支持 WebGL 2 的桌面浏览器中打开。</div>
       </div>
       <aside class="controls" aria-label="材质控制">
-        <div class="control-heading"><span>观察台</span><span>01—06</span></div>
+        <div class="control-heading"><span>观察台</span><span>01—07</span></div>
         <div class="studies" role="group" aria-label="选择玻璃类型">
           <button data-study="fluted"><span>01</span><div>Fluted<small>瓦楞玻璃</small></div><b>↗</b></button>
           <button data-study="wave"><span>02</span><div>Wave<small>波浪玻璃</small></div><b>↗</b></button>
@@ -40,6 +40,7 @@
           <button data-study="assembly" class="active" aria-pressed="true"><span>04</span><div>Assembly<small>空间组合</small></div><b>↗</b></button>
           <button data-study="hybrid"><span>05</span><div>Folded Reed<small>波纹瓦楞</small></div><b>↗</b></button>
           <button data-study="fracture"><span>06</span><div>Fracture<small>字母裂解</small></div><b>↗</b></button>
+          <button data-study="hammered"><span>07</span><div>Hammered<small>锤纹玻璃</small></div><b>↗</b></button>
         </div>
         <div class="control-section"><label>环境 <span>ENVIRONMENT</span></label><div class="segmented"><button data-theme="light" class="active" aria-pressed="true">◐ 明亮</button><button data-theme="dark">◑ 暗色</button></div></div>
         <div class="control-section"><label>观察角度 <span>VIEW</span></label><div class="segmented"><button data-view="front" class="active" aria-pressed="true">正视</button><button data-view="angle">倾斜</button><button data-view="edge">侧面</button></div></div>
@@ -75,7 +76,7 @@
         location.replace(preview);
         return;
       }
-      import('./preview.js?v=gallery1').catch(function (error) {
+      import('./preview.js?v=gallery2').catch(function (error) {
         console.error('Glass preview module failed to load', error);
         loading.hidden = true;
         var failure = document.getElementById('failure');

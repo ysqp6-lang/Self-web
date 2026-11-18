@@ -13,38 +13,74 @@
         "work": 1,
         "link": "./work/eclipse.html",
         "holdSize": [
-          705.59,
-          441.0
-        ]
+          402.14,
+          251.34
+        ],
+        "bounds": [
+          464.21,
+          92.55,
+          402.14,
+          251.34
+        ],
+        "axis": 482.5,
+        "readingDriftPx": 2.7799999999999727,
+        "neighbourTravelPx": 13.050000000000011
       },
       {
         "work": 2,
         "link": "./work/vortex.html",
         "holdSize": [
-          705.59,
-          441.0
-        ]
+          374.23,
+          233.89
+        ],
+        "bounds": [
+          590.49,
+          562.6,
+          374.23,
+          233.89
+        ],
+        "axis": 482.5,
+        "readingDriftPx": 2.8700000000000045,
+        "neighbourTravelPx": 9.689999999999998
       },
       {
         "work": 3,
         "link": "./legacy/index.html",
         "holdSize": [
-          705.59,
-          441.0
-        ]
+          402.14,
+          251.34
+        ],
+        "bounds": [
+          464.21,
+          92.55,
+          402.14,
+          251.34
+        ],
+        "axis": 482.5,
+        "readingDriftPx": 2.7799999999999727,
+        "neighbourTravelPx": 14.580000000000013
       },
       {
         "work": 4,
         "link": "./work/fuji.html",
         "holdSize": [
-          705.59,
-          347.58
-        ]
+          474.81,
+          233.89
+        ],
+        "bounds": [
+          540.2,
+          562.6,
+          474.81,
+          233.89
+        ],
+        "axis": 482.5,
+        "readingDriftPx": 2.800000000000068,
+        "neighbourTravelPx": 10.690000000000026
       }
     ],
     "idleDraws": [
-      2351,
-      2351
+      3641,
+      3641
     ],
     "reversePixelMean": [
       0.0,
@@ -69,7 +105,16 @@
         "holdSize": [
           284.69,
           177.94
-        ]
+        ],
+        "bounds": [
+          37.82,
+          122.45,
+          284.69,
+          177.94
+        ],
+        "axis": 454.5,
+        "readingDriftPx": 0.75,
+        "neighbourTravelPx": 10.150000000000006
       },
       {
         "work": 2,
@@ -77,7 +122,16 @@
         "holdSize": [
           284.69,
           177.94
-        ]
+        ],
+        "bounds": [
+          68.25,
+          545.51,
+          284.69,
+          177.94
+        ],
+        "axis": 454.5,
+        "readingDriftPx": 0.7900000000000063,
+        "neighbourTravelPx": 8.310000000000002
       },
       {
         "work": 3,
@@ -85,7 +139,16 @@
         "holdSize": [
           284.69,
           177.94
-        ]
+        ],
+        "bounds": [
+          37.83,
+          122.44,
+          284.69,
+          177.94
+        ],
+        "axis": 454.5,
+        "readingDriftPx": 0.75,
+        "neighbourTravelPx": 8.890000000000015
       },
       {
         "work": 4,
@@ -93,12 +156,21 @@
         "holdSize": [
           284.69,
           140.23
-        ]
+        ],
+        "bounds": [
+          68.25,
+          564.36,
+          284.69,
+          140.23
+        ],
+        "axis": 454.5,
+        "readingDriftPx": 0.7600000000000051,
+        "neighbourTravelPx": 8.25
       }
     ],
     "idleDraws": [
-      2136,
-      2136
+      3274,
+      3274
     ],
     "reversePixelMean": [
       0.0,
@@ -108,7 +180,7 @@
     "errors": []
   },
   "noScriptWorks": 4,
-  "materialLab": "6 modes rendered",
+  "materialLab": "7 modes rendered; light and oblique dark captures",
   "macOSWebKit": [
     {
       "scroll": 0,
@@ -144,11 +216,88 @@
   "desktopAnimationSample": {
     "frames": 133,
     "p50Ms": 16.699999999999818,
-    "p95Ms": 16.799999999999955,
+    "p95Ms": 16.700000000000273,
     "buffer": [
       1649,
       1030
     ]
   },
-  "scope": "Local Chrome on macOS, 390px touch emulation, and macOS WKWebView. Timings are animation-frame intervals on this machine."
+  "scope": "Local Chrome on macOS, 390px touch emulation, and macOS WKWebView. Timings are animation-frame intervals on this machine.",
+  "individualFlutedComparison": [
+    {
+      "panel": 1,
+      "story": 0,
+      "pixelsChanged": 56725
+    },
+    {
+      "panel": 2,
+      "story": 0.48,
+      "pixelsChanged": 19841
+    },
+    {
+      "panel": 3,
+      "story": 1.04,
+      "pixelsChanged": 27307
+    },
+    {
+      "panel": 4,
+      "story": 2.13,
+      "pixelsChanged": 51393
+    },
+    {
+      "panel": 5,
+      "story": 3.1,
+      "pixelsChanged": 23596
+    }
+  ],
+  "assemblyAngleSweep": [
+    {
+      "yaw": -0.87,
+      "changedPixels": [
+        78352,
+        31192,
+        15193
+      ]
+    },
+    {
+      "yaw": -0.47,
+      "changedPixels": [
+        95953,
+        41756,
+        22027
+      ]
+    },
+    {
+      "yaw": -0.1,
+      "changedPixels": [
+        90018,
+        52034,
+        22919
+      ]
+    },
+    {
+      "yaw": 0.16,
+      "changedPixels": [
+        82201,
+        59670,
+        28396
+      ]
+    },
+    {
+      "yaw": 0.46,
+      "changedPixels": [
+        76326,
+        55280,
+        27610
+      ]
+    },
+    {
+      "yaw": 0.87,
+      "changedPixels": [
+        53373,
+        40013,
+        20607
+      ]
+    }
+  ]
 }

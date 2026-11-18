@@ -2,10 +2,12 @@ import * as THREE from './vendor/three.module.min.js';
 
 // The polished table has a shallow convex crown. Each perimeter facet has its
 // own vertices so its plane meets its neighbour at a crisp, optically active edge.
+export const crownSlope = .39;
+
 export function cutLens({ width, height, thickness, bevel }) {
-  const outline = [[-.48,-.17],[-.25,-.48],[.22,-.44],[.49,-.12],[.4,.26],[.07,.49],[-.33,.38],[-.50,.12]];
+  const outline = [[-.50,-.20],[-.34,-.46],[.28,-.43],[.49,-.23],[.46,.19],[.25,.36],[-.12,.49],[-.47,.30]];
   const position = [], normal = [], index = [], planes = [];
-  const inset = THREE.MathUtils.clamp(.09 + bevel / Math.min(width,height), .1, .29);
+  const inset = THREE.MathUtils.clamp(.050 + .85*bevel / Math.min(width,height), .073, .24);
   function ringPoint(i, radius, level) {
     const [x,y] = outline[i];
     return new THREE.Vector3(width*x*radius, height*y*radius, thickness*level);
@@ -19,8 +21,8 @@ export function cutLens({ width, height, thickness, bevel }) {
   function crown(i,r) {
     const p = ringPoint(i,r,0);
     const a = p.x / width, b = p.y / height;
-    p.z = thickness*(.62 - .96*(a*a+b*b));
-    return { p, n:new THREE.Vector3(1.92*thickness*a/width,1.92*thickness*b/height,1).normalize() };
+    p.z = thickness*(.62 + crownSlope*a - .96*(a*a+b*b));
+    return { p, n:new THREE.Vector3((1.92*a-crownSlope)*thickness/width,1.92*thickness*b/height,1).normalize() };
   }
   const outer = 1-inset;
   for (let i=0; i<outline.length; i++) {
@@ -33,7 +35,7 @@ export function cutLens({ width, height, thickness, bevel }) {
     const topA=crown(i,outer).p, topB=crown(j,outer).p;
     const shoulderA=ringPoint(i,1,.14), shoulderB=ringPoint(j,1,.14);
     const beltA=ringPoint(i,1,-.13), beltB=ringPoint(j,1,-.13);
-    const baseA=ringPoint(i,.84,-.5), baseB=ringPoint(j,.84,-.5);
+    const baseA=ringPoint(i,.89,-.5), baseB=ringPoint(j,.89,-.5);
     const bands=[[topA,shoulderA,shoulderB,topB],[shoulderA,beltA,beltB,shoulderB],[beltA,baseA,baseB,beltB]];
     const normals=bands.map(quad=>new THREE.Triangle(...quad.slice(0,3)).getNormal(new THREE.Vector3()));
     bands.forEach((quad,k) => {

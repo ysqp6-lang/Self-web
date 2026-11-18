@@ -2,9 +2,11 @@ import * as T from './glass/vendor/three.module.min.js';
 import { ArtGlass, GlassRenderer } from './glass/glass.js';
 import { makeLetters } from './glass/orbit-letters.js';
 
+import { createReeds, poseReeds } from './glass/gallery-reeds.js';
+
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
-const tau = Math.PI*2;
+
 const eye = 12;
 const height = 2*eye*Math.tan(34*Math.PI/360);
 const colour = hex => new T.Color(hex);
@@ -62,11 +64,13 @@ export async function mountGallery(current) {
         gl_FragColor=vec4(mix(base,halo,light*.79+horizon*dusk*.15),1.);
       }`
   }));scene.add(backdrop);
-  const pane=new ArtGlass({type:'hybrid',quality,width:1.80,height:2.52,thickness:.15,fluteDensity:19,fluteDepth:.010,waveAmplitude:.14,waveFrequency:1.18,roughness:.038,refractionStrength:.53});
-  const lens=new ArtGlass({type:'optical',quality,width:1.55,height:1.12,thickness:.24,bevel:.13,refractionStrength:.84,edgeColor:'#b1adb9'});
+  const pane=new ArtGlass({type:'hybrid',quality,width:1.67,height:2.35,thickness:.15,fluteDensity:19,fluteDepth:.014,waveAmplitude:.21,waveFrequency:1.13,roughness:.038,refractionStrength:.53});
+  const lens=new ArtGlass({type:'optical',quality,width:1.62,height:.87,thickness:.27,bevel:.088,refractionStrength:.84,edgeColor:'#b1adb9'});
   const wave=new ArtGlass({type:'wave',quality,width:1.64,height:2.12,thickness:.16,waveAmplitude:.125,waveFrequency:1.18,roughness:.10,refractionStrength:.7});
 
-  const materials=[pane,lens,wave,shards];
+  const hammer=new ArtGlass({type:'hammered',quality,width:1.53,height:1.29,thickness:.18,hammerDepth:.051,roughness:.035});
+  const reeds=createReeds(quality);
+  const materials=[pane,lens,wave,hammer,...reeds,shards];
   for(const glass of materials) glass.material.uniforms.uTraceDistance.value=8.5;
   const bg=colour('#faf8f3'), halo=colour('#fffaf0'), text=colour('#211e23');
   const warm=colour('#faf8f3'), middle=colour('#bdb7c1'), night=colour('#14121b'), glow=colour('#51465c');
@@ -135,11 +139,11 @@ export async function mountGallery(current) {
       const l=letters[i],m=l.mesh,o=origins[i];
       const route=ease(.025+i*.009,1,travel);
       const angle=positions[i]+travel*2.28+Math.max(0,scroll-arrival)/vh*1.20;
-      const size= i===0 ? lerp(mobile?.18:.222,mobile?.122:.151,reading)*height : height*(mobile?.73:1)*([0,.15,.119,.142,.126,.13][i]);
+      const size= i===0 ? lerp(mobile?.18:.222,mobile?.133:.152,reading)*height : height*(mobile?.73:1)*([0,.15,.119,.142,.126,.13][i]);
       const destScale=size/l.height;
-      const z=i===0?-.16-reading*.95:Math.cos(angle)*1.17-.34;
-      const dx=i===0?-(mobile?.34:.31)*W*reading:R*.82*Math.sin(angle);
-      const dy=i===0?kY+height*.119*reading:kY+height*(tiers[i]+.075*Math.sin(angle+.4));
+      const z=i===0?-.16-reading*.28:Math.cos(angle)*1.17-.34;
+      const dx=i===0?0:R*.82*Math.sin(angle);
+      const dy=i===0?kY:kY+height*(tiers[i]+.075*Math.sin(angle+.4));
       m.position.set(lerp(worldX(o.x,0),dx,route),lerp(worldY(o.y-scroll*.58,0),dy,route),z*route);
       const scale=lerp(o.height/vh*height/l.height,destScale,route);
       m.scale.set(scale,scale,scale*lerp(.06,1,route));
@@ -180,20 +184,44 @@ export async function mountGallery(current) {
   }
 
   function cardPose(work,i,clock,reveal){
-    const d=i-clock,ad=Math.abs(d),mesh=work.mesh;
-    const focus=1-ease(.07,.93,ad);
-    mesh.visible=reveal>.002 && ad<1.5;
-    work.el.classList.toggle('in-reach',mesh.visible && ad<.48 && reveal>.76);
+    const offset=clock-i;
+    // Only the work approaching its station slows down. Other works continue
+    // around the two tiers in quadrature, as on the original portfolio.
+    const distance=Math.abs(offset);
+    const localTurn=offset*lerp(.025,1,ease(.06,.78,distance));
+    const angle=localTurn*Math.PI*.5;
+    const upper=i%2===0;
+    const tier=upper?-1:1;
+    const mesh=work.mesh;
+    const focus=1-ease(.1,.92,distance);
+    mesh.visible=reveal>.002;
+    work.el.classList.toggle('in-reach',mesh.visible && distance<.50 && reveal>.88);
     if(!mesh.visible){work.el.style.opacity='0';return;}
-    const radius=Math.min(W*.295,height*.69),a=d*1.72;
-    const z=.92+Math.cos(a)*1.20-ad*.95;
-    mesh.position.set(radius*Math.sin(a)-W*(.025*focus+.085*ease(.56,1,Math.max(0,-d))), .16+height*(.227*d+.061*Math.sin(a))+(1-reveal)*(-height*.55),z);
-    mesh.rotation.set(.08*Math.sin(a),-.73*Math.sin(a),.106*Math.sin(a));
-    const width=Math.min(W*(mobile?.73:.49),height*.92)*atDepth(z)*lerp(.36,1,focus)*reveal*(1-ease(1.01,1.5,ad));
-    const aspect=i===3?2.03:1.60;
+
+    const headroom=vh-headerH;
+    const caption=clamp(vh*.065,46,72);
+    const axis=headerH+headroom*.5;
+    const clearance=vh*(mobile?.08:.089);
+    const zoneStart=upper ? headerH+headroom*.033 : axis+clearance;
+    const zoneEnd=upper ? axis-clearance : vh-Math.max(38,vh*.050);
+    const aspect=i===3?2.03:1.6;
+    const photoHeight=Math.min(zoneEnd-zoneStart-caption, vw*(mobile?.73:.38)/aspect);
+    const stationY=(zoneStart+zoneEnd-caption)/2;
+    const radius=Math.min(W*.31,height*.64);
+    const depth=Math.cos(angle);
+    const z=-.22+2.32*depth;
+    const orbitX=-radius*Math.sin(angle);
+    const bank=.16*orbitX;
+    const stationX=worldX(vw*(.5+(upper?-.038:.040)),z);
+    mesh.position.set(orbitX+stationX,worldY(stationY,z)+bank+.22*Math.sin(angle*2+i*.64)*(1-focus)
+      -(1-reveal)*height*1.34,z);
+    mesh.rotation.set(.105*Math.sin(angle+i*.3)*(1-focus),
+      -.90*Math.sin(angle),-.12*Math.sin(angle)+tier*.025*(1-focus));
+    const peripheral=lerp(.66,.95,(1+depth)/2);
+    const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(peripheral,1,focus);
     mesh.scale.set(width,width/aspect,1);mesh.updateMatrixWorld();
-    const light=lerp(.41,1,focus);
-    mesh.material.color.setRGB(light,light,light);
+    const light=lerp(.37,1,Math.max(focus,(depth+1)*.32));
+    mesh.material.color.setScalar(light);
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     for(const [x,yp] of corners){
       V.set(x,yp,0).applyMatrix4(mesh.matrixWorld).project(camera);
@@ -203,7 +231,7 @@ export async function mountGallery(current) {
     const style=work.el.style;
     style.transform='translate('+left.toFixed(2)+'px,'+top.toFixed(2)+'px)';
     style.setProperty('--work-w',Math.max(1,right-left)+'px'); style.setProperty('--work-h',Math.max(1,bottom-top)+'px');
-    style.setProperty('--caption',(ease(.72,1,reveal)*(1-ease(.15,.56,ad))).toFixed(3));style.opacity='1';
+    style.setProperty('--caption',(ease(.72,1,reveal)*(1-ease(.24,.64,distance))).toFixed(3));style.opacity='1';
   }
 
   function lighting(dark) {
@@ -222,9 +250,7 @@ export async function mountGallery(current) {
   function frame(scroll){
     const travel=clamp(scroll/arrival,0,1);
     const burst=ease(arrival+.04*vh,first-.12*vh,scroll);
-    const raw=(scroll-first)/beat,section=Math.floor(raw);
-    // Plateaus lock the picture, while letters, glass and lighting use unsnapped scroll.
-    const clock=section+ease(.18,.84,raw-section);
+    const raw=(scroll-first)/beat;
     const reveal=ease(first-.57*vh,first-.035*vh,scroll);
     const reading=ease(arrival+.14*vh,first+.10*vh,scroll);
     const dark=ease(start-.09*vh,first+1.48*beat,scroll);
@@ -241,22 +267,37 @@ export async function mountGallery(current) {
     positionLetters(scroll,travel,reading);
     const story=Math.max(0,raw+.65);
     positionShards(burst,story,reading);
-    works.forEach((w,i)=>cardPose(w,i,clock,reveal));
+    works.forEach((w,i)=>cardPose(w,i,raw,reveal));
     const drift=(scroll-first)/vh;
     const glassIn=ease(.17,.80,travel);
+    poseReeds(reeds,raw,glassIn,drift,{mobile,width:vw,height:vh,worldX,worldY});
     pane.visible=glassIn>.002;
-    pane.position.set(W*(-.255+.115*Math.sin(drift*1.57+.35)),height*(.077+.112*Math.sin(drift*.98)),1.27+1.3*Math.cos(drift*.91));
+    pane.position.set(W*(-.26+.077*Math.sin(drift*1.23+.35)),height*(-.093+.17*Math.sin(drift*.89)),1.27+1.3*Math.cos(drift*.91));
     pane.rotation.set(.13+.18*Math.sin(drift*.81),-.34+.33*Math.sin(drift*.95),-.21+.16*Math.sin(drift*1.19));
     const narrow=mobile?.55:1;
     pane.scale.setScalar(narrow*lerp(.66,1,glassIn));pane.material.uniforms.uOpacity.value=glassIn*lerp(.86,.65,reading);
     lens.visible=glassIn>.15;
-    lens.position.set(W*(.271+.056*Math.sin(drift*1.25)),height*(.14+.073*Math.cos(drift)),.85-1.3*Math.sin(drift*.92));
-    lens.rotation.set(-.22,.39+drift*.18,.22+drift*.13);lens.scale.setScalar(narrow*lerp(.55,1,glassIn));
+    const lensDepth=1.50+1.32*Math.cos(raw*1.47+.27);
+    const lensX=.55+.16*Math.sin(raw*1.16+.40);
+    const lensY=.49-.246*Math.cos(raw*Math.PI);
+    lens.position.set(worldX(vw*lensX,lensDepth),worldY(vh*lensY,lensDepth),lensDepth);
+    lens.rotation.set(-.24,.40+.23*Math.sin(drift*.83),.44+.16*Math.sin(drift*.77));
+    lens.scale.setScalar(narrow*lerp(.50,.88,glassIn));
     lens.material.uniforms.uOpacity.value=glassIn*.87;
-    wave.visible=!mobile && burst>.06;
-    wave.position.set(W*(.20+.089*Math.sin(drift*1.38)),height*(-.155+.115*Math.sin(drift*1.12)),1.55+1.32*Math.sin(drift*1.33));
+    // The two pieces occupy the same right-hand part of the room at different
+    // stations. The incoming relief travels through the lower picture's edge.
+    const handover=ease(.42,.90,raw);
+    wave.visible=!mobile && burst>.06 && handover<1;
+    hammer.visible=handover>.002 && raw<2.6;
+    const hammerFade=handover*(1-ease(2.08,2.6,raw));
+    hammer.position.set(worldX(vw*(.68+.073*Math.sin(raw*1.7)),2.7),
+      worldY(vh*(.60+.14*Math.cos(raw*1.28)),2.7),2.7);
+    hammer.rotation.set(.22,-.34+.18*Math.sin(raw),.18);
+    hammer.scale.setScalar(mobile?.52:.91);
+    hammer.material.uniforms.uOpacity.value=hammerFade*.82;
+    wave.position.set(W*(.20+.089*Math.sin(drift*1.38)),height*(-.18+.106*Math.sin(drift*1.12)),1.55+1.32*Math.sin(drift*1.33));
     wave.rotation.set(.26,-.43+.36*Math.sin(drift*1.06),.24-.15*Math.cos(drift));
-    wave.scale.setScalar(.82);wave.material.uniforms.uOpacity.value=burst*.70;
+    wave.scale.setScalar(.82);wave.material.uniforms.uOpacity.value=burst*.70*(1-handover);
     root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);
   }

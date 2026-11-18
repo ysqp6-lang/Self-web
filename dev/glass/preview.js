@@ -28,9 +28,10 @@ const shaderErrors = [];
 const descriptions = {
   fluted: '连续竖向曲面把图像切成柔软的透镜。拖动视角，观察条纹与高光的变化。',
   wave: '非对称波浪让文字和图像连续弯折，轮廓也随曲面起伏。',
-  optical: '中央微凸，边缘有八个不对称切面。转动时观察山脊在切面交界处的错位。',
+  optical: '斜切透镜从一端向另一端增厚，中央微凸，边缘有八个窄切面。转动时观察山脊在切面交界处的错位。',
   hybrid: '细棱沿着大波面弯曲。拖动视角，观察同一行字如何先弯折，再分成细束。',
   fracture: 'K 留在原位，其余五个字母先拉开字距，再沿笔画的斜切口裂成玻璃。',
+  hammered: '大小不一的浅凹面分散折射山脊、字母和陶瓷结。拖动视角可检查凹面的深度。',
   assembly: '不同深度、不同曲面。三片玻璃在同一空间里相遇。',
 };
 
@@ -85,7 +86,7 @@ function syncButtons(selector, key, value) {
 function layout() {
   const assembly = state.study === 'assembly';
   const letters = state.study === 'fracture';
-  glasses.forEach(g => { g.visible = assembly ? g.options.type !== 'hybrid' : g.options.type === state.study; });
+  glasses.forEach(g => { g.visible = assembly ? ['fluted','wave','optical'].includes(g.options.type) : g.options.type === state.study; });
   playing = false;
   $('#fracture-controls').hidden = !letters;
   $('#fracture-play').textContent = '播放裂解';
@@ -104,9 +105,10 @@ function layout() {
   ] : [
     { position: [-.2, .18, .7], rotation: [-.04, .13, -.065], width: 3.9, height: 4.8 },
     { position: [0, .1, 1.0], rotation: [.06, -.14, .035], width: 4.8, height: 3.8 },
-    { position: [.0, .32, .95], rotation: [.08, -.26, -.16], width: 4.25, height: 3.3 },
+    { position: [.0, .32, .95], rotation: [.08, -.26, -.16], width: 4.42, height: 2.64 },
   ];
   poses.push({position:[-.18,.22,.85], rotation:[-.08,.16,-.16], width:3.65,height:4.48});
+  poses.push({position:[-.16,.12,.9],rotation:[.07,-.22,.09],width:3.74,height:3.02});
   glasses.forEach((g, i) => { g.update(poses[i]); g.userData.base = g.position.clone(); g.userData.rotation = g.rotation.clone(); });
   photo.position.set(assembly ? -1.65 : -1.4, assembly ? .75 : .65, -1.4);
   photo.scale.setScalar(assembly ? 1 : .92);
@@ -118,9 +120,9 @@ function layout() {
     photo.position.set(.9,.25,-1.4);
     photo.scale.set(1.31,1.17,1);
   }
-  const idx = ['fluted','wave','optical','assembly','hybrid','fracture'].indexOf(state.study);
+  const idx = ['fluted','wave','optical','assembly','hybrid','fracture','hammered'].indexOf(state.study);
   $('#scene-number').textContent = 'STUDY 0' + (idx + 1);
-  $('#scene-title').textContent = ['瓦楞玻璃 / Fluted','波浪玻璃 / Wave','切面透镜 / Optical','空间组合 / Assembly','波纹瓦楞 / Folded Reed','字母裂解 / Fracture'][idx];
+  $('#scene-title').textContent = ['瓦楞玻璃 / Fluted','波浪玻璃 / Wave','切面透镜 / Optical','空间组合 / Assembly','波纹瓦楞 / Folded Reed','字母裂解 / Fracture','锤纹玻璃 / Hammered'][idx];
   $('#material-note').textContent = descriptions[state.study];
   syncButtons('[data-study]', 'study', state.study); invalidate();
 }
@@ -182,7 +184,7 @@ function updateParameters() {
     g.update({
       refractionStrength: state.strength * (type === 'fluted' ? .52 : type === 'hybrid' ? .68 : 1),
       fluteDepth: (type === 'hybrid' ? .013 : .017) * state.form,
-      fluteDensity: state.density, waveAmplitude: (type === 'hybrid' ? .21 : .16) * state.form,
+      hammerDepth:.061*state.form, fluteDensity: state.density, waveAmplitude: (type === 'hybrid' ? .21 : .16) * state.form,
       waveFrequency: type === 'hybrid' ? state.frequency*.70 : state.frequency,
       thickness: (type === 'optical' ? .54 : type === 'wave' ? .19 : .18) * state.thickness,
       ior: state.ior, roughness: state.roughness,
@@ -310,7 +312,8 @@ async function init() {
     glasses.push(new ArtGlass({ type:'fluted', refractionStrength:.45, quality:state.quality }),
       new ArtGlass({ type:'wave', thickness:.19, quality:state.quality }),
       new ArtGlass({ type:'optical', thickness:.54, bevel:.22, edgeColor:'#a5b9b6', quality:state.quality }),
-      new ArtGlass({ type:'hybrid', fluteDepth:.013, waveAmplitude:.21, waveFrequency:1.47, quality:state.quality }));
+      new ArtGlass({ type:'hybrid', fluteDepth:.013, waveAmplitude:.21, waveFrequency:1.47, quality:state.quality }),
+      new ArtGlass({type:'hammered',quality:state.quality,hammerDepth:.061}));
     fracture = new LetterFracture({quality:state.quality});
     updateParameters();
     if (!descriptions[state.study]) state.study = 'assembly';
