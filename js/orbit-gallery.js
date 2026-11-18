@@ -31,12 +31,12 @@ export async function mountGallery(current) {
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
-  function imagePlane(img) {
+  function imagePlane(img,maxWidth) {
     // srcset density descriptors can make an HTMLImageElement's naturalWidth
     // different from its decoded bitmap size. Snapshot the actual crop into
     // an explicitly sized surface before uploading it to WebGL.
     const surface=document.createElement('canvas');
-    surface.width=Math.min(mobile?960:1600,Math.max(img.naturalWidth,img.width));
+    surface.width=Math.min(maxWidth,Math.max(img.naturalWidth,img.width));
     surface.height=Math.round(surface.width*img.naturalHeight/img.naturalWidth);
     surface.getContext('2d').drawImage(img,0,0,surface.width,surface.height);
     const tex=new T.CanvasTexture(surface); tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=Math.min(4,gl.capabilities.getMaxAnisotropy());
@@ -49,8 +49,8 @@ export async function mountGallery(current) {
     tex.repeat.set(Math.min(1,aspect/ratio),Math.min(1,ratio/aspect));
     tex.offset.set((1-tex.repeat.x)*ox,(1-tex.repeat.y)*(1-oy));
   }
-  const heroPhoto=imagePlane(photo);
-  const works=images.map((img,i)=>({ mesh:imagePlane(img),el:cards[i],img }));
+  const heroPhoto=imagePlane(photo,mobile?960:1600);
+  const works=images.map((img,i)=>({ mesh:imagePlane(img,mobile?640:1024),el:cards[i],img,aspect:Number(cards[i].dataset.frameAspect) || 1.6 }));
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -106,7 +106,7 @@ export async function mountGallery(current) {
     start=root.getBoundingClientRect().top+scrollY;
     arrival=Math.max(vh*.52,start-vh*.35);
     first=start+vh*.63;beat=vh*(mobile?.88:1.03);
-    end=first+3.63*beat+vh;
+    end=first+(works.length-1+.63)*beat+vh;
     root.style.height=(end-start)+'px';
     root.querySelector('.orbit-anchor').style.top=(first-start)+'px';
     const r=photo.getBoundingClientRect();
@@ -205,7 +205,9 @@ export async function mountGallery(current) {
     const tier=upper?-1:1;
     const mesh=work.mesh;
     const focus=1-ease(.1,.92,distance);
-    mesh.visible=reveal>.002;
+    // Exchange cards on the far side before two works can occupy the same turn.
+    const presence=1-ease(1.46,1.98,distance);
+    mesh.visible=reveal>.002 && presence>.001;
     work.el.classList.toggle('in-reach',mesh.visible && distance<.50 && reveal>.88);
     if(!mesh.visible){work.el.style.opacity='0';return;}
 
@@ -215,7 +217,7 @@ export async function mountGallery(current) {
     const clearance=vh*(mobile?.08:.089);
     const zoneStart=upper ? headerH+headroom*.033 : axis+clearance;
     const zoneEnd=upper ? axis-clearance : vh-Math.max(38,vh*.050);
-    const aspect=i===3?2.03:1.6;
+    const aspect=work.aspect;
     const photoHeight=Math.min(zoneEnd-zoneStart-caption, vw*(mobile?.73:.38)/aspect);
     const stationY=(zoneStart+zoneEnd-caption)/2;
     const radius=Math.min(W*.31,height*.64);
@@ -229,7 +231,7 @@ export async function mountGallery(current) {
     mesh.rotation.set(.105*Math.sin(angle+i*.3)*(1-focus),
       -.90*Math.sin(angle),-.12*Math.sin(angle)+tier*.025*(1-focus));
     const peripheral=lerp(.66,.95,(1+depth)/2);
-    const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(peripheral,1,focus);
+    const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(peripheral,1,focus)*presence;
     mesh.scale.set(width,width/aspect,1);mesh.updateMatrixWorld();
     const light=lerp(.37,1,Math.max(focus,(depth+1)*.32));
     mesh.material.color.setScalar(light);
@@ -306,10 +308,17 @@ export async function mountGallery(current) {
   }
   try{
     panel.prepend(canvas);root.classList.add('is-3d');document.body.classList.add('has-gallery');
-    works.forEach((w,i)=>crop(w.mesh.material.map,i===3?2.03:1.6,w.img));
+    works.forEach(w=>crop(w.mesh.material.map,w.aspect,w.img));
     measure();
-    function alignHash(){if(location.hash==='#works')scrollTo({top:first,behavior:'instant'});if(location.hash==='#about')document.querySelector('#about').scrollIntoView({behavior:'instant'});}
+    function alignHash(){
+      const id=location.hash.slice(1);
+      if(!id) return;
+      const index=id==='works'?0:cards.findIndex(card=>card.id===id);
+      if(index>=0) scrollTo({top:first+index*beat,behavior:'instant'});
+      else if(id==='about') document.querySelector('#about').scrollIntoView({behavior:'instant'});
+    }
     alignHash();
+    listen(window,'hashchange',alignHash);
     cards.forEach((el,i)=>listen(el.querySelector('a'),'focus',()=>{
       if(Math.abs(scrollY-(first+i*beat))>.27*beat)scrollTo({top:first+i*beat,behavior:'instant'});
     }));
@@ -317,7 +326,7 @@ export async function mountGallery(current) {
     listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});
-    if(location.hash==='#works' || location.hash==='#about')requestAnimationFrame(alignHash);
+    if(location.hash) requestAnimationFrame(alignHash);
 
   }catch(error){dispose();throw error;}
   return dispose;
