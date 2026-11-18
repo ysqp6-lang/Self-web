@@ -63,8 +63,7 @@
     background: var(--cover-end);
 }
 
-/* 品牌字撑满整个视口宽度，下缘压进照片。
-   白字 + difference 混合：在白底上是黑字，压到雪、天空和山体上时自动反色。 */
+/* 封面与滚动字形共用纯黑正面。 */
 .cover-stage .display {
     position: relative;
     z-index: 1;
@@ -77,8 +76,7 @@
     letter-spacing: 0;
     text-align: center;
     white-space: nowrap;
-    color: #fff;
-    mix-blend-mode: difference;
+    color: #000;
     user-select: none;
     /* 视差：字比照片走得慢，往下滚时山从下面升上来、漫过字 */
     transform: translate3d(0, var(--py, 0), 0);

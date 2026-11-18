@@ -1,6 +1,6 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import { makeInkMaterial } from '../../js/glass/ink-glaze.js';
-import { glazedGeometry } from '../../js/glass/orbit-letters.js';
+import { makeInkMaterial, prepareGlazeGeometry } from '../../js/glass/ink-glaze.js';
+import { letterGeometry } from '../../js/glass/orbit-letters.js';
 import { glyphOutlines } from '../../js/glass/glyph-cuts.js';
 import { specimenGeometry, titaniumFinish } from './titanium.js';
 
@@ -29,7 +29,8 @@ async function start() {
   const relief=await new T.TextureLoader().loadAsync('../../js/glass/ink-relief.png');
   const glaze=makeInkMaterial(relief);
   const letters = glyphOutlines.map(({glyph,loops}) => {
-    const {center,geometry}=glazedGeometry(loops);
+    const {center,geometry}=letterGeometry(loops);
+    prepareGlazeGeometry(geometry,center);
     const metal=specimenGeometry(glyph).geometry;
     const mesh=new T.Mesh(geometry,glaze);
     mesh.castShadow=true;

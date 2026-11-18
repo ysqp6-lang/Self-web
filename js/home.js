@@ -94,7 +94,7 @@
             photo.src = src;
         }
 
-        /** 把封面按页面上的实际布局画进纹理：底色 → 照片 → 反色的字 */
+        /** 把封面按页面上的实际布局画进纹理：底色 → 照片 → 黑色字标 */
         function paint() {
             var box = stage.getBoundingClientRect();
             if (failed || !box.width || !box.height || !photo.complete || !photo.naturalWidth) return;
@@ -134,8 +134,7 @@
             var descent = metrics.fontBoundingBoxDescent || parseFloat(cs.fontSize) * dpr * .2;
             var lineH = parseFloat(cs.lineHeight) * dpr;
             var top = (t.top - box.top + parseFloat(cs.paddingTop)) * dpr;
-            ctx.globalCompositeOperation = "difference";
-            ctx.fillStyle = "#fff";
+            ctx.fillStyle = cs.color;
             // <h1> 里的 K 单独包了一层（js/orbit.js 要让它脱离出去）。
             // 按 DOM 里的每一段分别量位置、分别画，字距就和页面上完全一致。
             var baseline = top + (lineH - ascent - descent) / 2 + ascent;

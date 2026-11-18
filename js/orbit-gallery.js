@@ -18,8 +18,6 @@ export async function mountGallery(current) {
   const images=cards.map(el=>el.querySelector('img'));
   await Promise.all([document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())]);
   if(!current()) return;
-  const relief=await new T.TextureLoader().loadAsync(new URL('./glass/ink-relief.png',import.meta.url).href);
-  if(!current()){relief.dispose();return;}
 
   const canvas=document.createElement('canvas');canvas.className='gallery-canvas';canvas.setAttribute('aria-hidden','true');
   const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -29,7 +27,8 @@ export async function mountGallery(current) {
   const composer=new GlassRenderer(gl,quality,false);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
-  const {letters,parts,shards,glaze}=makeLetters(scene,quality,relief);
+  const {letters,parts,shards,black}=makeLetters(scene,quality);
+  const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
   function imagePlane(img) {
@@ -244,7 +243,6 @@ export async function mountGallery(current) {
     halo.copy(warm).lerp(glow,ease(.07,.94,dark));
     const luminance=bg.r*.2126+bg.g*.7152+bg.b*.0722;
     text.copy(luminance>.195 ? darkInk : lightInk);
-    glaze.uniforms.uDusk.value=dark;
     const b=backdrop.material.uniforms;b.base.value.copy(bg);b.halo.value.copy(halo);b.dusk.value=dark;
     const css=document.body.style;
     css.setProperty('--gallery-bg','#'+bg.getHexString());css.setProperty('--gallery-ink','#'+text.getHexString());
@@ -267,6 +265,7 @@ export async function mountGallery(current) {
     backdrop.visible=boundary<vh;
     backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
     backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
+    black.color.copy(sideColor).multiplyScalar(ease(.05,.45,travel));
     positionLetters(scroll,travel,reading);
     const story=Math.max(0,raw+.65);
     positionShards(scroll,story,reading);
@@ -294,7 +293,7 @@ export async function mountGallery(current) {
     cards.forEach(el=>el.classList.remove('in-reach'));
     for(const key of ['--gallery-bg','--gallery-header','--gallery-rule','--gallery-ink']) document.body.style.removeProperty(key);
     materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
-    letters.forEach(l=>l.mesh.geometry.dispose());glaze.dispose();relief.dispose();flat.dispose();
+    letters.forEach(l=>l.mesh.geometry.dispose());black.dispose();flat.dispose();
     [backdrop,heroPhoto,...works.map(w=>w.mesh)].forEach(m=>m.material.dispose());
     composer.dispose();gl.dispose();
   }

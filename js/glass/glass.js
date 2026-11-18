@@ -3,7 +3,6 @@ import * as THREE from './vendor/three.module.min.js';
 import { cutLens, crownSlope } from './cut-lens.js';
 
 import { hammerRelief } from './hammered.js';
-import { inkSurface } from './ink-glaze.js';
 
 const surfaceTypes = { optical: 0, fluted: 1, wave: 2, hybrid: 3, hammered: 4 };
 
@@ -83,11 +82,8 @@ const vertexShader = /* glsl */`
   attribute vec3 shapePosition;
   #ifdef ORBIT_PIECES
     attribute float piece, chip;
-    attribute vec2 inkUV;
     uniform float uPieceGlass[PIECE_COUNT];
-    varying vec2 vInkUV;
-    varying vec3 vInkAxis;
-    varying float vInkCap,vGlassMix;
+    varying float vBlackSide,vGlassMix;
     uniform mat4 uPiecePose[PIECE_COUNT];
     varying vec3 vShardBack;
     varying float vChip, vPieceThickness;
@@ -125,8 +121,7 @@ const vertexShader = /* glsl */`
       vGlassMix=uPieceGlass[id];
       if(vGlassMix<0.) { gl_Position=vec4(2.,2.,2.,1.); return; }
       mat4 pose=uPiecePose[id];
-      vInkUV=inkUV; vInkCap=smoothstep(.1,.97,normal.z);
-      vInkAxis=normalize(mat3(modelViewMatrix)*pose[0].xyz);
+      vBlackSide=1.-abs(normal.z);
       point=(pose*vec4(point,1.)).xyz;
       vec3 squaredScale=vec3(dot(pose[0].xyz,pose[0].xyz),dot(pose[1].xyz,pose[1].xyz),dot(pose[2].xyz,pose[2].xyz));
       localNormal=mat3(pose)*(normal/max(squaredScale,vec3(.000001)));
@@ -146,8 +141,8 @@ const vertexShader = /* glsl */`
 const fragmentShader = /* glsl */`
   uniform float uLetterGlass;
   #ifdef ORBIT_PIECES
-    varying float vGlassMix;
-    ${inkSurface}
+    varying float vBlackSide,vGlassMix;
+    uniform vec3 uLetterSide;
     varying vec3 vShardBack;
     varying float vChip, vPieceThickness;
   #endif
@@ -375,7 +370,7 @@ const fragmentShader = /* glsl */`
     #endif
     #ifdef ORBIT_PIECES
       color=mix(color,reflection*absorption,.18*vChip);
-      color=mix(kilnGlaze(N,vViewPosition),color,vGlassMix);
+      color=mix(uLetterSide*vBlackSide,color,vGlassMix);
     #endif
     if (uDebug == 1) color = N * .5 + .5;
     if (uDebug == 2) color = reflection;
