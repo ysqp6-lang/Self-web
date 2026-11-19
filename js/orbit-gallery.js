@@ -1,8 +1,8 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=fullfoil';
+import { createFoilCard } from './cards/foil-card.js?v=corner';
 import { projectCardPointer } from './cards/card-pointer.js';
-import { makeLetters } from './glass/orbit-letters.js?study=front';
+import { makeLetters } from './glass/orbit-letters.js?v=corner';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
 
@@ -21,10 +21,11 @@ export async function mountGallery(current) {
   const images=cards.map(el=>el.querySelector('img'));
   const query=new URLSearchParams(location.search);
   const face=query.get('studyFace');
-  const frontFinish=['satin','orbit','ribbon','holo'].includes(face) ? face : 'plain';
-  const kFinish=query.get('studyK');
+  const frontFinish=['plain','satin','orbit','holo'].includes(face) ? face : 'ribbon';
+  const requestedK=query.get('studyK');
+  const kFinish=['black','foil'].includes(requestedK) ? requestedK : 'spectrum';
   const [kStudy]=await Promise.all([
-    ['foil','spectrum'].includes(kFinish) ? import('./glass/k-foil.js?v=swatch') : null,
+    kFinish==='black' ? null : import('./glass/k-foil.js?v=corner'),
     document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())
   ]);
   if(!current()) return;
@@ -37,18 +38,7 @@ export async function mountGallery(current) {
   const composer=new GlassRenderer(gl,quality,false);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
-  const {letters,parts,shards,black,kInk:originalK}=makeLetters(scene,quality);
-  const kInk=kStudy ? kStudy.createKFoilMaterial(kFinish) : originalK;
-  if(kStudy) {
-    const glyph=letters[0].mesh;
-    if(kFinish==='spectrum') {
-      const originalGeometry=glyph.geometry;
-      glyph.geometry=kStudy.createSatinKGeometry();
-      originalGeometry.dispose();
-    }
-    glyph.material=kInk;
-    originalK.dispose();
-  }
+  const {letters,parts,shards,black,kInk}=makeLetters(scene,quality,kStudy?.createStudyK(kFinish));
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];

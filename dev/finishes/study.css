@@ -59,24 +59,28 @@ button{font:inherit;background:none;color:inherit;border:0;padding:5px 0;cursor:
 .prints label {position:relative;min-width:0;cursor:pointer}
 .prints input {position:absolute;opacity:0;width:1px;height:1px}
 .sample {display:block;border-bottom:2px solid transparent;padding-bottom:6px}
-.sample img {display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#e7e7df}
+.sample-art {display:block;width:100%;aspect-ratio:3/2;background:#e7e7df center / contain no-repeat}
 .sample-name {display:flex;align-items:baseline;gap:7px;padding:6px 0 0;font-size:clamp(11px,.96vw,15px);line-height:1.3;overflow-wrap:anywhere}
 .sample-name small {font-variant-numeric:tabular-nums;color:#70746b;font-size:10px}
 .prints input:checked+.sample {border-color:var(--ink)}
-.prints input:checked+.sample img {box-shadow:inset 0 0 0 1px #8d9489}
-.prints label:hover .sample img {background:#dddfd6}
+.prints input:checked+.sample .sample-art {box-shadow:inset 0 0 0 1px #8d9489}
+.prints label:hover .sample-art {background-color:#dddfd6}
 .prints input:focus-visible+.sample {outline:2px solid #556b56;outline-offset:2px}
 @media (max-width:700px){.prints{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.work-shelf{margin-top:16px}.sample-name{gap:4px;font-size:11px}.work-shelf legend{margin-bottom:7px}}
 @media (max-width:420px){.prints{grid-template-columns:repeat(3,minmax(0,1fr))}}
-main:has(#work-eclipse:checked){--work-title:"日食加载动画";--holo:url(prints/eclipse.webp?v=fullfoil);--plain:url(prints/eclipse-plain.webp);--satin:url(prints/eclipse-satin.webp);--orbit:url(prints/eclipse-orbit.webp);--ribbon:url(prints/eclipse-ribbon.webp);}
-main:has(#work-vortex:checked){--work-title:"涡流像素化着色器";--holo:url(prints/vortex.webp?v=fullfoil);--plain:url(prints/vortex-plain.webp);--satin:url(prints/vortex-satin.webp);--orbit:url(prints/vortex-orbit.webp);--ribbon:url(prints/vortex-ribbon.webp);}
-main:has(#work-legacy:checked){--work-title:"2025 版封面";--holo:url(prints/legacy.webp?v=fullfoil);--plain:url(prints/legacy-plain.webp);--satin:url(prints/legacy-satin.webp);--orbit:url(prints/legacy-orbit.webp);--ribbon:url(prints/legacy-ribbon.webp);}
-main:has(#work-fuji:checked){--work-title:"富士山";--holo:url(prints/fuji.webp?v=fullfoil);--plain:url(prints/fuji-plain.webp);--satin:url(prints/fuji-satin.webp);--orbit:url(prints/fuji-orbit.webp);--ribbon:url(prints/fuji-ribbon.webp);}
-main:has(#work-color-studio:checked){--work-title:"KyFold Color Studio";--holo:url(prints/color-studio.webp?v=fullfoil);--plain:url(prints/color-studio-plain.webp);--satin:url(prints/color-studio-satin.webp);--orbit:url(prints/color-studio-orbit.webp);--ribbon:url(prints/color-studio-ribbon.webp);}
-main:has(#work-kyremote:checked){--work-title:"KyRemote";--holo:url(prints/kyremote.webp?v=fullfoil);--plain:url(prints/kyremote-plain.webp);--satin:url(prints/kyremote-satin.webp);--orbit:url(prints/kyremote-orbit.webp);--ribbon:url(prints/kyremote-ribbon.webp);}
-main:has(#work-ai-notes:checked){--work-title:"AI 随记";--holo:url(prints/ai-notes.webp?v=fullfoil);--plain:url(prints/ai-notes-plain.webp);--satin:url(prints/ai-notes-satin.webp);--orbit:url(prints/ai-notes-orbit.webp);--ribbon:url(prints/ai-notes-ribbon.webp);}
-.specimen:has(input[value="holo"]:checked) .print-still{background-image:var(--holo)}
-.specimen:has(input[value="plain"]:checked) .print-still{background-image:var(--plain)}
-.specimen:has(input[value="satin"]:checked) .print-still{background-image:var(--satin)}
-.specimen:has(input[value="orbit"]:checked) .print-still{background-image:var(--orbit)}
-.specimen:has(input[value="ribbon"]:checked) .print-still{background-image:var(--ribbon)}
+main:has(#work-eclipse:checked),.prints label:has(#work-eclipse){--work-title:"日食加载动画";--holo:url(prints/eclipse.webp?v=fullfoil);--plain:url(prints/eclipse-plain.webp);--satin:url(prints/eclipse-satin.webp);--orbit:url(prints/eclipse-orbit.webp);--ribbon:url(prints/eclipse-ribbon.webp?v=corner);}
+main:has(#work-vortex:checked),.prints label:has(#work-vortex){--work-title:"涡流像素化着色器";--holo:url(prints/vortex.webp?v=fullfoil);--plain:url(prints/vortex-plain.webp);--satin:url(prints/vortex-satin.webp);--orbit:url(prints/vortex-orbit.webp);--ribbon:url(prints/vortex-ribbon.webp?v=corner);}
+main:has(#work-legacy:checked),.prints label:has(#work-legacy){--work-title:"2025 版封面";--holo:url(prints/legacy.webp?v=fullfoil);--plain:url(prints/legacy-plain.webp);--satin:url(prints/legacy-satin.webp);--orbit:url(prints/legacy-orbit.webp);--ribbon:url(prints/legacy-ribbon.webp?v=corner);}
+main:has(#work-fuji:checked),.prints label:has(#work-fuji){--work-title:"富士山";--holo:url(prints/fuji.webp?v=fullfoil);--plain:url(prints/fuji-plain.webp);--satin:url(prints/fuji-satin.webp);--orbit:url(prints/fuji-orbit.webp);--ribbon:url(prints/fuji-ribbon.webp?v=corner);}
+main:has(#work-color-studio:checked),.prints label:has(#work-color-studio){--work-title:"KyFold Color Studio";--holo:url(prints/color-studio.webp?v=fullfoil);--plain:url(prints/color-studio-plain.webp);--satin:url(prints/color-studio-satin.webp);--orbit:url(prints/color-studio-orbit.webp);--ribbon:url(prints/color-studio-ribbon.webp?v=corner);}
+main:has(#work-kyremote:checked),.prints label:has(#work-kyremote){--work-title:"KyRemote";--holo:url(prints/kyremote.webp?v=fullfoil);--plain:url(prints/kyremote-plain.webp);--satin:url(prints/kyremote-satin.webp);--orbit:url(prints/kyremote-orbit.webp);--ribbon:url(prints/kyremote-ribbon.webp?v=corner);}
+main:has(#work-ai-notes:checked),.prints label:has(#work-ai-notes){--work-title:"AI 随记";--holo:url(prints/ai-notes.webp?v=fullfoil);--plain:url(prints/ai-notes-plain.webp);--satin:url(prints/ai-notes-satin.webp);--orbit:url(prints/ai-notes-orbit.webp);--ribbon:url(prints/ai-notes-ribbon.webp?v=corner);}
+main:has(input[name="face"][value="holo"]:checked) :is(.print-still,.sample-art){background-image:var(--holo)}
+main:has(input[name="face"][value="plain"]:checked) :is(.print-still,.sample-art){background-image:var(--plain)}
+main:has(input[name="face"][value="satin"]:checked) :is(.print-still,.sample-art){background-image:var(--satin)}
+main:has(input[name="face"][value="orbit"]:checked) :is(.print-still,.sample-art){background-image:var(--orbit)}
+main:has(input[name="face"][value="ribbon"]:checked) :is(.print-still,.sample-art){background-image:var(--ribbon)}
+
+.specimen-top {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-right:clamp(14px,2vw,30px)}
+#flip-card {z-index:2;position:relative;color:#51584c;font-size:12px;white-space:nowrap}
+.tools {flex-wrap:wrap}

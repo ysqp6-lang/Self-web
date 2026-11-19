@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { createKGeometry, createKInk } from './orbit-letters.js?study=front';
+import { createKGeometry, createKInk } from './orbit-letters.js?v=corner';
 import { createSatinKMaterial } from './k-satin.js';
 import { createSatinKGeometry } from './k-chamfer.js';
 export { createSatinKGeometry };

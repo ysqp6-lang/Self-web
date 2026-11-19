@@ -172,6 +172,26 @@
     transition: transform 900ms var(--ease-out);
 }
 
+/* Each cell contains the same die as the corresponding 3D card, printed at rest. */
+.orbit:not(.is-3d) .card-media { position: relative; }
+html:not(.alternate-card-study) .orbit:not(.is-3d) .card-media::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 20%; /* .32 of the short edge in a 16:10 frame */
+    aspect-ratio: 1;
+    background: url('../assets/cards/corner-ribbons.webp') var(--ribbon-cell, 0%) center / 700% 100% no-repeat;
+    pointer-events: none;
+}
+html:not(.alternate-card-study) .orbit:not(.is-3d) .card--portrait .card-media::after { width: 32%; }
+#vortex { --ribbon-cell: 16.666667%; }
+#legacy { --ribbon-cell: 33.333333%; }
+#fuji { --ribbon-cell: 50%; }
+#color-studio { --ribbon-cell: 66.666667%; }
+#kyremote { --ribbon-cell: 83.333333%; }
+#ai-notes { --ribbon-cell: 100%; }
+
 .card > a:hover .card-media img { transform: scale(1.05); }
 
 .card--portrait .card-media {

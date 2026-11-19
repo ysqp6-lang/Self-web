@@ -1,6 +1,6 @@
 import * as T from '../glass/vendor/three.module.min.js';
 import { glyphOutlines } from '../glass/glyph-cuts.js';
-import { applyFaceFinish } from './face-finishes.js?v=fullfoil';
+import { applyFaceFinish, ribbonPlateShader } from './face-finishes.js?v=matched-ribbon';
 
 const TAU = Math.PI * 2;
 const library = new Map();
@@ -110,6 +110,7 @@ function engrave(ctx, w, h, portrait) {
     }
   }
   ctx.restore();
+  return [(minX*scale+cx)/w, 1-(maxY*scale+cy)/h, (maxX-minX)*scale/w, (maxY-minY)*scale/h];
 }
 
 export function createCardArtwork({aspect=1.6}={}) {
@@ -118,7 +119,7 @@ export function createCardArtwork({aspect=1.6}={}) {
   c.width=portrait?640:1024;c.height=portrait?1024:640;
   const w=c.width,h=c.height,ctx=c.getContext('2d'), margin=portrait?45:53;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-  engrave(ctx,w,h,portrait);
+  const ribbonBounds=engrave(ctx,w,h,portrait);
   drawWordmark(ctx,margin,portrait?54:47,portrait?220:224);
   // Small typography is part of the print and is visible on the reverse only.
   ctx.fillStyle='#0000aa';ctx.font='500 16px Helvetica, Arial, sans-serif';
@@ -134,7 +135,7 @@ export function createCardArtwork({aspect=1.6}={}) {
   ink.textAlign='center';ink.textBaseline='middle';ink.fillStyle='white';
   for(let i=0;i<10;i++)ink.fillText(String(i),i*48+24,34);
   const plate=canvasTexture(c),numbers=canvasTexture(atlas);
-  return {plate,numbers,dispose(){plate.dispose();numbers.dispose();}};
+  return {plate,numbers,ribbonBounds,dispose(){plate.dispose();numbers.dispose();}};
 }
 
 function obtainArtwork(aspect) {
@@ -158,10 +159,10 @@ const foilVertex=`
     gl_Position=projectionMatrix*p;
   }`;
 const foilFragment=`
-  uniform sampler2D plate, numbers, dies;
-  uniform float useDie;
+  ${ribbonPlateShader}
+  uniform sampler2D plate, numbers;
   uniform vec2 digits;
-  uniform float aspect,edition;
+  uniform float aspect;
   varying vec2 paper;
   varying vec3 sight;
   float digit(vec2 uv,float id) {
@@ -177,19 +178,11 @@ const foilFragment=`
     vec2 corner=step(vec2(.5),paper);
     vec2 inkUV=corner+(paper-corner)*fit;
     vec3 m=texture2D(plate,inkUV).rgb;
-    if(useDie>.5) {
-      float tile=edition-2.;
-      vec2 origin=vec2(mod(tile,3.),1.-floor(tile/3.));
-      vec2 inset=vec2(.5/640.,.5/400.);
-      m.rg=texture2D(dies,(origin+clamp(artUV,inset,1.-inset))/vec2(3.,2.)).rg;
-    } else {
-      // A missing secondary sheet still leaves the local master engraved.
-      m.rg=texture2D(plate,artUV).rg;
-    }
+    m.rg=ribbonPlate(artUV);
     vec2 eye=sight.xy;
     float tilt=dot(eye,vec2(.74,-.64));
     float signedField=paper.x*.76+paper.y*.72+tilt*.96;
-    float sweep=exp(-pow((signedField-.85)*3.4,2.));
+    float sweep=ribbonSweep(paper,eye);
     float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
     float haze=.5+.5*cos(4.5*signedField+eye.x*1.2);
     vec3 stock=mix(vec3(.054,.071,.078),vec3(.127,.175,.177),haze*.7+sweep*.26);
@@ -198,13 +191,7 @@ const foilFragment=`
     float lines=.5+.5*cos(arc*6.28318);
     float screening=1.-smoothstep(.25,.65,fwidth(arc));
     stock+=vec3(.027,.039,.041)*pow(lines,7.)*screening*(.22+.78*sweep);
-    float editionHue=aspect<1. ? .052 : (edition<1.5 ? .026 : .04+.095*sin(2.14*edition));
-    float phase=.15+.51*paper.x-.27*paper.y+.36*m.g+eye.x*.58-eye.y*.68+editionHue;
-    vec3 spectrum=.55+.42*cos(6.28318*(phase+vec3(.03,.35,.64)));
-    float facet=smoothstep(.055,.84,m.r);
-    vec3 silver=mix(vec3(.29,.34,.35),vec3(.95,.96,.88),facet);
-    vec3 pearly=mix(silver,spectrum*(.46+.61*facet),.27+.46*sweep);
-    pearly+=(.13+.26*sweep)*pow(facet,2.)*vec3(.84,.94,1.);
+    vec3 pearly=ribbonMetal(m.rg,paper,eye,aspect,sweep);
     vec3 color=mix(stock,pearly,smoothstep(.012,.15,m.r));
     vec2 dim=aspect<1.?vec2(640.,1024.):vec2(1024.,640.);
     vec2 px=inkUV*dim;
@@ -318,16 +305,28 @@ function gildedEdge(front, z) {
   });
 }
 
+// Pixel bounds of the six ruled motifs in the baked atlas. Each tuple is
+// left, top, right, bottom in its 640 × 400 tile, excluding the blank stock.
+const atlasBounds = [
+  [179,95,512,353], [231,45,525,363], [110,105,543,351],
+  [211,39,480,369], [190,67,540,357], [252,77,465,363]
+];
+
 export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,holoStrength=1,edition='01',artwork=null,onArtworkReady}={}) {
   const lease=artwork?null:obtainArtwork(aspect), art=artwork||lease.art;
   const id=Math.min(99,Math.max(0,parseInt(edition,10)||0)),z=.0095;
   const dies=aspect>=1 && id>=2 && id<=7 ? retainDies() : null;
+  // Sharing the uniform objects also covers cards compiled before the atlas is ready.
+  const dieUniforms={
+    ribbonMap:{value:art.plate}, ribbonRect:{value:new T.Vector4(0,0,1,1)},
+    ribbonInset:{value:new T.Vector2()}, edition:{value:id},
+    ribbonBounds:{value:new T.Vector4(...(art.ribbonBounds || [0,0,1,1]))}
+  };
   const foil=new T.ShaderMaterial({vertexShader:foilVertex,fragmentShader:foilFragment,uniforms:{
-    dies:{value:art.plate},useDie:{value:0},
-    plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},edition:{value:id},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
+    ...dieUniforms,plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
   }});
   const front=frontTexture?new T.MeshBasicMaterial({map:frontTexture}):foil;
-  const setFoilPointer=frontTexture && frontFinish && applyFaceFinish(front,frontFinish,aspect,art.plate,holoStrength);
+  const setFoilPointer=frontTexture && frontFinish && applyFaceFinish(front,frontFinish,aspect,dieUniforms,holoStrength);
   const edge=gildedEdge(front,z);
   const outer=boundaries(aspect),inner=boundaries(aspect,.00046*Math.min(1,aspect));
   const group=new T.Group();
@@ -337,8 +336,11 @@ export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,ho
   let disposed=false;
   if(dies) dies.ready.then(ready=>{
     if(!ready || disposed) return;
-    foil.uniforms.dies.value=dies.texture;
-    foil.uniforms.useDie.value=1;
+    const tile=id-2, [left,top,right,bottom]=atlasBounds[tile];
+    dieUniforms.ribbonMap.value=dies.texture;
+    dieUniforms.ribbonRect.value.set((tile%3)/3,(1-Math.floor(tile/3))/2,1/3,1/2);
+    dieUniforms.ribbonInset.value.set(.5/640,.5/400);
+    dieUniforms.ribbonBounds.value.set(left/640,1-bottom/400,(right-left)/640,(bottom-top)/400);
     onArtworkReady?.();
   });
   group.userData.dispose=()=>{

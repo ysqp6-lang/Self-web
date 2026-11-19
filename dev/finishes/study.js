@@ -1,6 +1,6 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import { createFoilCard } from '../../js/cards/foil-card.js?v=fullfoil';
-import { createStudyK } from '../../js/glass/k-foil.js?v=swatch';
+import { createFoilCard } from '../../js/cards/foil-card.js?v=corner';
+import { createStudyK } from '../../js/glass/k-foil.js?v=corner';
 import { WORKS, loadWorkTexture } from './works.js';
 import { projectCardPointer } from '../../js/cards/card-pointer.js';
 
@@ -51,6 +51,7 @@ async function mount() {
   }
   const picker=new T.Raycaster(),uv=new T.Vector2();
   let texture=null,coverRequest=0;
+  const flip=document.querySelector('#flip-card'),side=document.querySelector('#view-side');
   const views=['face','k'].map(name=>{
     const isCard=name==='face',stage=document.querySelector(isCard?'#card-stage':'#k-stage');
     const models=new Map();
@@ -81,18 +82,25 @@ async function mount() {
       });
       next.scale.set(work.aspect,1,1);
       if(v.card) {group.remove(v.card);v.card.userData.dispose();}
-      group.add(next);v.card=next;
+      group.add(next);v.card=next;flip.hidden=false;
       stage.classList.remove('print-only');hint.textContent=liveHint;wake();
+    }
+    function faceBack(back) {
+      v.back=back;
+      side.textContent=back?'卡背':'卡面';
+      flip.textContent=back?'回到正面 ↻':'看同卡背面 ↻';
+      wake();
     }
     function chooseCard() {
       const work=currentWork();
+      if(v.back) faceBack(false);
       if(work===v.work && texture) {buildCard();return;}
       if(work===v.work && v.loading) return;
       // The chosen still covers the stage until the matching texture is ready.
       // Discard a late download when a faster selection has already superseded it.
       v.work=work;v.loading=true;
       const request=++coverRequest;
-      stage.classList.add('print-only');
+      v.turn=0;flip.hidden=true;stage.classList.add('print-only');
       if(v.card) {group.remove(v.card);v.card.userData.dispose();v.card=null;}
       texture?.dispose();texture=null;
       if(layout) measure();
@@ -115,6 +123,10 @@ async function mount() {
       }
       for(const [id,object] of models) object.visible=id===finish;
       wake();
+    }
+    if(isCard) {
+      v.back=false;v.turn=0;v.faceBack=faceBack;
+      flip.addEventListener('click',()=>faceBack(!v.back),opts);
     }
     const choose=isCard ? chooseCard : chooseK;
     for(const input of inputs.filter(input=>input.name===name || (isCard && input.name==='work'))) {
@@ -155,7 +167,7 @@ async function mount() {
     },opts);
     stage.addEventListener('keydown',event=>{
       pointer.set(0,0);
-      if(event.key==='Home') goal.copy(initial);
+      if(event.key==='Home') {goal.copy(initial);if(v.back)faceBack(false);}
       else if(event.key==='ArrowLeft')goal.y=Math.max(-1.4,goal.y-.16);
       else if(event.key==='ArrowRight')goal.y=Math.min(1.4,goal.y+.16);
       else if(event.key==='ArrowUp')goal.x=Math.max(-1.05,goal.x-.14);
@@ -190,9 +202,16 @@ async function mount() {
       v.pose.x+=(x-v.pose.x)*f;v.pose.y+=(y-v.pose.y)*f;
       if(Math.abs(x-v.pose.x)+Math.abs(y-v.pose.y)>.0003) moving=true;
       else v.pose.set(x,y);
-      v.group.rotation.set(v.pose.x,v.pose.y,i===0?-.045:.018);
+      if(v.light) {
+        const turn=v.back?Math.PI:0;
+        v.turn+=(turn-v.turn)*f;
+        if(Math.abs(turn-v.turn)>.0003) moving=true;
+        else v.turn=turn;
+      }
+      const yaw=v.pose.y+(v.turn || 0);
+      v.group.rotation.set(v.pose.x,yaw,i===0?-.045:.018);
       const card=v.card;
-      if(card?.userData.setFoilPointer) {
+      if(card?.userData.setFoilPointer && !v.back) {
         const light=v.light;
         let strength=0;
         if(light.active) {
@@ -212,7 +231,7 @@ async function mount() {
         card.userData.setFoilPointer(light.uv.x,light.uv.y,light.amount);
       }
       v.shadow.visible=i!==0 || !!v.card;
-      v.shadow.scale.set((i===0?v.work.aspect*1.28125:1.09)*(.50+.50*Math.abs(Math.cos(v.pose.y))),1.32,1);
+      v.shadow.scale.set((i===0?v.work.aspect*1.28125:1.09)*(.50+.50*Math.abs(Math.cos(yaw))),1.32,1);
       v.shadow.position.set(.065,-.079,-.43);
       v.shadow.rotation.z=v.group.rotation.z;
       gl.setScissor(...layout[i]);gl.setViewport(...layout[i]);
@@ -226,7 +245,7 @@ async function mount() {
   reset.hidden=false;
   hint.textContent=liveHint;
   reset.addEventListener('click',()=>{
-    for(const v of views){v.goal.copy(v.initial);v.pointer.set(0,0);if(v.light)v.light.active=false;}wake();
+    for(const v of views){v.goal.copy(v.initial);v.pointer.set(0,0);if(v.light){v.light.active=false;v.faceBack(false);}}wake();
   },opts);
   const resize=new ResizeObserver(measure);resize.observe(bench);
   const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}});observer.observe(bench);
@@ -240,7 +259,7 @@ async function mount() {
       for(const object of v.models.values()) object.userData.dispose();
     }
     texture?.dispose();gl.dispose();bench.classList.remove('live');updateHomeLink();
-    reset.hidden=true;hint.textContent='选择材质，比较同角度实拍。';
+    flip.hidden=true;side.textContent='卡面';reset.hidden=true;hint.textContent='选择材质，比较同角度实拍。';
   }
   gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();},opts);
   window.addEventListener('pagehide',e=>{if(!e.persisted)dispose();},opts);

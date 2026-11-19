@@ -4,27 +4,30 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f3ed">
   <title>镭射试样 · Kysoul</title>
-  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css?v=fullfoil">
+  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css?v=corner">
 </head>
 <body>
 <main>
   <header><a class="wordmark" href="../../" aria-label="Kysoul 首页">Kysoul</a><a class="back-study" href="../cards/">卡背原样 ↗</a></header>
   <div class="heading">
     <h1>镭射试样</h1>
-    <a id="try-home" hidden href="../../?studyFace=holo&amp;studyK=spectrum#vortex">在首页试看 <span aria-hidden="true">↗</span></a>
+    <a id="try-home" hidden href="../../?studyFace=ribbon&amp;studyK=spectrum#fuji">在首页试看 <span aria-hidden="true">↗</span></a>
   </div>
   <div class="bench">
     <canvas class="renderer" aria-hidden="true"></canvas>
     <section class="specimen" aria-labelledby="face-heading">
-      <h2 id="face-heading"><span>卡面</span><output id="work-title" aria-live="polite"></output></h2>
+      <div class="specimen-top">
+        <h2 id="face-heading"><span id="view-side">卡面</span><output id="work-title" aria-live="polite"></output></h2>
+        <button id="flip-card" hidden type="button" aria-controls="card-stage">看同卡背面 ↻</button>
+      </div>
       <div class="stage" id="card-stage" role="group" aria-label="作品卡，方向键倾斜，Home 复位">
         <div class="print-still" role="img" aria-label="所选作品与镭射工艺的实拍"></div>
       </div>
       <fieldset class="choices face-choices"><legend>卡面工艺</legend>
         <label><input type="radio" name="face" value="satin"><span class="chip"><i class="finish-swatch" style="background-image:var(--satin)" aria-hidden="true"></i><span><b>A</b> 珠光掠影</span></span></label>
         <label><input type="radio" name="face" value="orbit"><span class="chip"><i class="finish-swatch" style="background-image:var(--orbit)" aria-hidden="true"></i><span><b>B</b> 日冕刻纹</span></span></label>
-        <label><input type="radio" name="face" value="ribbon"><span class="chip"><i class="finish-swatch" style="background-image:var(--ribbon)" aria-hidden="true"></i><span><b>C</b> 扭带烫印</span></span></label>
-        <label><input type="radio" name="face" value="holo" checked><span class="chip"><i class="finish-swatch" style="background-image:var(--holo)" aria-hidden="true"></i><span><b>D</b> 全息闪卡</span></span></label>
+        <label><input type="radio" name="face" value="ribbon" checked><span class="chip"><i class="finish-swatch" style="background-image:var(--ribbon)" aria-hidden="true"></i><span><b>C</b> 扭带烫印</span></span></label>
+        <label><input type="radio" name="face" value="holo"><span class="chip"><i class="finish-swatch" style="background-image:var(--holo)" aria-hidden="true"></i><span><b>D</b> 全息闪卡</span></span></label>
         <label class="control"><input type="radio" name="face" value="plain"><span>原图</span></label>
       </fieldset>
     </section>
@@ -44,16 +47,16 @@
   </div>
   <fieldset class="work-shelf"><legend>选择作品</legend>
     <div class="prints">
-      <label title="日食加载动画"><input type="radio" name="work" id="work-eclipse" value="eclipse"><span class="sample"><img src="prints/eclipse.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>01</small>日食</span></span></label>
-      <label title="涡流像素化着色器"><input type="radio" name="work" id="work-vortex" value="vortex" checked><span class="sample"><img src="prints/vortex.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>02</small>涡流着色器</span></span></label>
-      <label title="2025 版封面"><input type="radio" name="work" id="work-legacy" value="legacy"><span class="sample"><img src="prints/legacy.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>03</small>2025 版封面</span></span></label>
-      <label title="富士山"><input type="radio" name="work" id="work-fuji" value="fuji"><span class="sample"><img src="prints/fuji.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>04</small>富士山</span></span></label>
-      <label title="KyFold Color Studio"><input type="radio" name="work" id="work-color-studio" value="color-studio"><span class="sample"><img src="prints/color-studio.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>05</small>KyFold Color Studio</span></span></label>
-      <label title="KyRemote"><input type="radio" name="work" id="work-kyremote" value="kyremote"><span class="sample"><img src="prints/kyremote.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>06</small>KyRemote</span></span></label>
-      <label title="AI 随记"><input type="radio" name="work" id="work-ai-notes" value="ai-notes"><span class="sample"><img src="prints/ai-notes.webp?v=fullfoil" width="840" height="560" alt=""><span class="sample-name"><small>07</small>AI 随记</span></span></label>
+      <label title="日食加载动画"><input type="radio" name="work" id="work-eclipse" value="eclipse"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>01</small>日食</span></span></label>
+      <label title="涡流像素化着色器"><input type="radio" name="work" id="work-vortex" value="vortex"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>02</small>涡流着色器</span></span></label>
+      <label title="2025 版封面"><input type="radio" name="work" id="work-legacy" value="legacy"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>03</small>2025 版封面</span></span></label>
+      <label title="富士山"><input type="radio" name="work" id="work-fuji" value="fuji" checked><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>04</small>富士山</span></span></label>
+      <label title="KyFold Color Studio"><input type="radio" name="work" id="work-color-studio" value="color-studio"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>05</small>KyFold Color Studio</span></span></label>
+      <label title="KyRemote"><input type="radio" name="work" id="work-kyremote" value="kyremote"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>06</small>KyRemote</span></span></label>
+      <label title="AI 随记"><input type="radio" name="work" id="work-ai-notes" value="ai-notes"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>07</small>AI 随记</span></span></label>
     </div>
   </fieldset>
-  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="works-comparison.webp?v=fullfoil">多封面对照 ↗</a><a href="k-comparison.webp?v=cut">字标对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
+  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="ribbon-editions.webp">正背对照 ↗</a><a href="works-comparison.webp?v=fullfoil">闪卡对照 ↗</a><a href="k-comparison.webp?v=cut">字标对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
 </main>
-<script type="module" src="study.js?v=fullfoil"></script>
+<script type="module" src="study.js?v=corner"></script>
 </body></html>

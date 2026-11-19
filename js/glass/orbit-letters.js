@@ -51,12 +51,17 @@ export function createKInk(reveal=0) {
   });
 }
 
-export function makeLetters(scene, quality) {
+export function makeLetters(scene, quality, finishedK) {
   // Vertex weights keep both caps pure black; only the bevel and cut sides
   // receive a little neutral light as the letters turn away from the cover.
   const black = new THREE.MeshBasicMaterial({color:0x000000,vertexColors:true});
-  const kInk=createKInk();
+  const kInk=finishedK?.material ?? createKInk();
   const letters=glyphOutlines.map(({glyph,loops})=>{
+    if(glyph==='K' && finishedK) {
+      const box=bounds(loops[0]);
+      scene.add(finishedK);
+      return {glyph,mesh:finishedK,center:box.getCenter(new THREE.Vector2()),height:box.max.y-box.min.y};
+    }
     const {geometry,center,height}=glyph==='K' ? createKGeometry() : letterGeometry(loops);
     if(glyph!=='K') {
       const normals=geometry.attributes.normal, weights=new Float32Array(normals.count*3);

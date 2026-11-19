@@ -50,27 +50,55 @@ const orbit = `
     return printFoil(ink, metal, aperture * (.006 * angleLight + (.008 + .39 * angleLight) * inked));
   }`;
 
+// Both impressions use exactly the same relief and cut-direction channels.
+// The blue type plate and the edition digits belong to the reverse only.
+export const ribbonPlateShader = `
+  uniform sampler2D ribbonMap;
+  uniform vec4 ribbonRect;
+  uniform vec2 ribbonInset;
+  uniform float edition;
+
+  vec2 ribbonPlate(vec2 uv) {
+    vec2 local = clamp(uv, ribbonInset, 1. - ribbonInset);
+    return texture2D(ribbonMap, ribbonRect.xy + local * ribbonRect.zw).rg;
+  }
+  float ribbonSweep(vec2 paper, vec2 eye) {
+    float delta = (dot(paper, vec2(.76,.72)) + .96 * dot(eye, vec2(.74,-.64)) - .85) * 3.4;
+    return exp(-delta * delta);
+  }
+  vec3 ribbonMetal(vec2 cut, vec2 paper, vec2 eye, float aspect, float sweep) {
+    float editionHue = aspect < 1. ? .052 : (edition < 1.5 ? .026 : .04 + .095 * sin(2.14 * edition));
+    float phase = .15 + .51*paper.x - .27*paper.y + .36*cut.g + eye.x*.58 - eye.y*.68 + editionHue;
+    vec3 spectrum = .55 + .42 * cos(6.28318 * (phase + vec3(.03,.35,.64)));
+    float facet = smoothstep(.055, .84, cut.r);
+    vec3 silver = mix(vec3(.29,.34,.35), vec3(.95,.96,.88), facet);
+    vec3 pearly = mix(silver, spectrum * (.46 + .61 * facet), .27 + .46 * sweep);
+    return pearly + (.13 + .26 * sweep) * facet * facet * vec3(.84,.94,1.);
+  }`;
+
 const ribbon = `
-  uniform sampler2D ribbonDie;
+  ${ribbonPlateShader}
+  uniform vec4 ribbonBounds;
   vec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) {
-    bool portrait = paperAspect < 1.;
-    vec2 anchor = portrait ? vec2(.67, .24) : vec2(.755, .28);
-    vec2 dieCentre = portrait ? vec2(.50, .475) : vec2(.59, .485);
-    vec2 ratio = vec2(paperAspect / (portrait ? .625 : 1.6), 1.);
-    vec2 imprint = (paperUV - anchor) * ratio / (portrait ? .49 : .57) + dieCentre;
-    vec2 die = texture2D(ribbonDie, clamp(imprint, .001, .999)).rg;
-    float field = smoothstep(.03, .14, die.r);
-    float relief = smoothstep(.22, .66, die.r);
-    float tilt = dot(gaze, vec2(.81, -.66));
-    float litFold = .5 + .5 * cos(6.283185 * (.75 * imprint.x - .28 * imprint.y + .39 * die.g + .72 * tilt));
-    float specular = pow(litFold, 3.);
-    vec3 leaf = nacre(.38 + .31 * imprint.x - .32 * imprint.y + .31 * die.g + tilt * .51);
-    vec3 silver = mix(vec3(.13, .19, .22), vec3(.96, .96, .86), relief);
-    leaf = mix(silver, leaf * (.29 + .71 * relief), .28 + .36 * specular);
-    leaf += vec3(.13, .13, .11) * pow(relief, 4.) * (.32 + .68 * litFold);
-    // The paper shows between incisions. At a raking angle adjacent facets flash apart.
-    float coverage = field * (.31 + .39 * specular);
-    return printFoil(ink, leaf, coverage);
+    float format = paperAspect < 1. ? .625 : 1.6;
+    float shortEdge = min(paperAspect, 1.);
+    vec2 naturalSize = ribbonBounds.zw * vec2(format, 1.);
+    float scale = shortEdge * .246 / max(naturalSize.x, naturalSize.y);
+    float margin = shortEdge * .052;
+    vec2 origin = vec2(-margin - scale * naturalSize.x, margin);
+    vec2 fromCorner = (paperUV - vec2(1.,0.)) * vec2(paperAspect, 1.);
+    vec2 dieUV = ribbonBounds.xy + (fromCorner - origin) / (scale * vec2(format, 1.));
+    // Leave a blank border for mip filtering. Most of the cover needs only its photo.
+    if(any(lessThan(dieUV, vec2(-.05))) || any(greaterThan(dieUV, vec2(1.05)))) return ink;
+    vec2 cut = ribbonPlate(dieUV);
+    vec2 fit = max(vec2(1.), vec2(paperAspect / format, format / paperAspect));
+    vec2 reverseUV = (dieUV - .5) / fit + .5;
+    vec3 silver = ribbonMetal(cut, reverseUV, gaze, paperAspect, ribbonSweep(reverseUV, gaze));
+    float mask = smoothstep(.012, .15, cut.r);
+    // Suppress repeated edge texels when a very small seal is minified.
+    vec2 outside = max(-dieUV, dieUV - 1.);
+    mask *= 1. - step(0., max(outside.x, outside.y));
+    return printFoil(ink, silver, mask * .91);
   }`;
 
 // Optical layers adapted to the 3D print from Lin Xiang’s breakdown:
@@ -158,7 +186,7 @@ const holo = `
 
 const finishes = new Map([['satin', satin], ['orbit', orbit], ['ribbon', ribbon], ['holo', holo]]);
 
-export function applyFaceFinish(material, finish, aspect, plate, holoStrength = 1) {
+export function applyFaceFinish(material, finish, aspect, dieUniforms, holoStrength = 1) {
   const pattern = finishes.get(finish);
   if (!pattern) return;
   const pointer = finish === 'holo' ? {x: .5, y: .5, z: 0} : null;
@@ -169,7 +197,7 @@ export function applyFaceFinish(material, finish, aspect, plate, holoStrength = 
       shader.uniforms.foilPointer = {value: pointer};
       shader.uniforms.holoStrength = {value: Math.min(1, Math.max(0, holoStrength))};
     }
-    if (finish === 'ribbon') shader.uniforms.ribbonDie = {value: plate};
+    if (finish === 'ribbon') Object.assign(shader.uniforms, dieUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 paperUV;\nvarying vec3 foilEye;')
       .replace('#include <project_vertex>', `#include <project_vertex>
