@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { ArtGlass } from './glass.js';
+import { ArtGlass } from './glass.js?v=card-contact';
 import { smoothExtrusionEdges } from './extrusion-normals.js';
 import { fitShardCollider } from './shard-contacts.js';
 import { fractureSolid } from './fracture-solid.js';
@@ -85,16 +85,17 @@ export function makeLetters(scene, quality, finishedK) {
     const firstVertex=data.position.length;
     const span=bounds(loops[0]).getSize(new THREE.Vector2());
     const slopeX=.042*Math.cos(id*2.1)/span.x, slopeY=.039*Math.sin(id*1.2)/span.y;
-    const n=new THREE.Vector3();
+    const n=new THREE.Vector3(), cutBounds=new THREE.Box3(), vertex=new THREE.Vector3();
     for(let j=0;j<pos.count;j++) {
       const dx=pos.getX(j)-center.x,dy=pos.getY(j)-center.y,z=pos.getZ(j);
       const front=z/.14,delta=dx*slopeX+dy*slopeY;
       const nz=normal.getZ(j)/(1+delta/.14);
       n.set(normal.getX(j)-nz*front*slopeX,normal.getY(j)-nz*front*slopeY,nz).normalize();
-      data.position.push(dx,dy,z-.07+delta*front); data.normal.push(n.x,n.y,n.z);
+      vertex.set(dx,dy,z-.07+delta*front); cutBounds.expandByPoint(vertex);
+      data.position.push(vertex.x,vertex.y,vertex.z); data.normal.push(n.x,n.y,n.z);
       data.piece.push(id); data.chip.push(geo.attributes.chip.getX(j));
     }
-    parts.push({letter:li, collider:fitShardCollider(loops[0],center,data.position,firstVertex),
+    parts.push({letter:li, cutBounds, collider:fitShardCollider(loops[0],center,data.position,firstVertex),
       local:new THREE.Vector3(center.x-letter.center.x,center.y-letter.center.y,0),
       matrix:new THREE.Matrix4(),radius:Math.hypot(span.x/2+.01,span.y/2+.01,.12), radial:id*2.39996+.21, id});
     geo.dispose();

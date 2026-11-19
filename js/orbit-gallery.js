@@ -1,11 +1,12 @@
 import * as T from './glass/vendor/three.module.min.js';
-import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=edition08';
+import { GlassRenderer } from './glass/glass.js?v=card-contact';
+import { createFoilCard } from './cards/foil-card.js?v=card-contact';
 import { projectCardPointer } from './cards/card-pointer.js';
-import { makeLetters } from './glass/orbit-letters.js?v=guided-glass';
+import { makeLetters } from './glass/orbit-letters.js?v=card-contact';
+import { createCardShardContact } from './glass/card-shard-contact.js';
 import { createShardContacts } from './glass/shard-contacts.js';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=guided-glass';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=card-contact';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -81,6 +82,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     scene.add(mesh);
     return {mesh,el,aspect,restMatrix:new T.Matrix4(),uv:new T.Vector2(.5,.5),printAmount:0,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });
+  const clearCardShards=createCardShardContact(parts,works,camera,{sampleCards:sampleCardPoses,sampleShards:sampleGuides});
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -192,7 +194,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     const pos=getComputedStyle(photo).objectPosition.split(' ').map(parseFloat);
     crop(heroPhoto.material.map,r.width/r.height,photo,pos[0]/100,pos[1]/100);
     origins=measureWord();
-    contacts.reset({start:.24*arrival,end,viewportHeight:vh});
+    const timeline={start:.24*arrival,end,viewportHeight:vh};
+    contacts.reset(timeline);
+    clearCardShards.reset(timeline);
     force=true;wake();
   }
   function positionPhoto(scroll){
@@ -298,14 +302,11 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     contacts.apply(scroll);
   }
 
-  function cardPose(work,i,clock,reveal){
-    const offset=clock-i;
-    const distance=Math.abs(offset);
-    const mesh=work.mesh;
-    const focus=1-ease(.09,.64,distance);
-    // Cull only beyond the entry and exit, where the solid is off camera.
+  // The proximity solver and the renderer use the same path and card dimensions.
+  function writeCardPose(work,i,clock,mesh){
+    const offset=clock-i, distance=Math.abs(offset);
     mesh.visible=offset> -2.2 && offset<2;
-    if(!mesh.visible){work.el.classList.remove('in-reach');work.el.style.opacity='0';return;}
+    if(!mesh.visible) return;
 
     const upper=i%2===0;
     const headroom=vh-headerH;
@@ -364,8 +365,20 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     );
     const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(.77,1,(1+cos)*.5);
     mesh.scale.set(width,width/aspect,width/aspect);
-    work.incoming=offset<0 && mesh.position.x>0;
     mesh.updateMatrix();
+  }
+
+  function sampleCardPoses(scroll,poses) {
+    const clock=(scroll-first)/beat;
+    for(let i=0;i<works.length;i++) writeCardPose(works[i],i,clock,poses[i]);
+  }
+
+  function cardPose(work,i,clock,reveal){
+    const mesh=work.mesh,offset=clock-i,distance=Math.abs(offset);
+    writeCardPose(work,i,clock,mesh);
+    if(!mesh.visible){work.el.classList.remove('in-reach');work.el.style.opacity='0';return;}
+    const focus=1-ease(.09,.64,distance);
+    work.incoming=offset<0 && mesh.position.x>0;
     work.restMatrix.copy(mesh.matrix);
     applyCardHover(work,focus);
     mesh.updateMatrixWorld();
@@ -373,7 +386,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       // Sample the visible, tilted face for the print, independently of the stable hit area.
       if(work===pointedPrint) {
         picker.setFromCamera(mouse,camera);
-        if(Number.isFinite(projectCardPointer(picker.ray,mesh.matrixWorld,aspect,hitUV))) work.uv.copy(hitUV);
+        if(Number.isFinite(projectCardPointer(picker.ray,mesh.matrixWorld,work.aspect,hitUV))) work.uv.copy(hitUV);
         else work.uv.copy(lightUV);
       }
       mesh.userData.setFoilPointer(work.uv.x,work.uv.y,work.printAmount);
@@ -426,8 +439,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     positionLetters(scroll,travel,reading,liveLetters);
     positionShards(scroll,reading);
     works.forEach((w,i)=>cardPose(w,i,raw,reveal));
+    if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,scroll);
     poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
-      width:vw,height:vh,header:headerH,mobile,worldX,worldY
+      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works
     });
     root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);

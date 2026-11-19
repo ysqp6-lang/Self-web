@@ -148,7 +148,8 @@ const fragmentShader = /* glsl */`
     varying vec3 vShardBack;
     varying float vChip, vPieceThickness;
   #endif
-  uniform sampler2D uColor, uDepth;
+  uniform sampler2D uColor, uDepth, uFilteredDepth;
+  uniform bool uHasFilteredDepth;
   uniform vec2 uResolution;
   uniform mat4 uProjection, uInverseView;
   uniform vec3 uBackNormal, uEdgeColor;
@@ -221,6 +222,7 @@ const fragmentShader = /* glsl */`
       }
     }
   #endif
+  const float depthBias=.001;
   float viewDepth(float d) { return (uNear * uFar) / (uFar - d * (uFar - uNear)); }
   vec2 projectUV(vec3 p) { vec4 c = uProjection * vec4(p, 1.0); return c.xy / c.w * .5 + .5; }
   float softbox(vec3 r, vec3 axis, vec3 tangent, vec2 size, float softness) {
@@ -250,14 +252,38 @@ const fragmentShader = /* glsl */`
       + top*mix(vec3(1.55),vec3(.78,.81,.89),uDark)
       + rim*mix(vec3(.95),vec3(.46,.44,.61),uDark);
   }
-  vec3 sampleColor(vec2 uv, float radius) {
-    uv = clamp(uv, vec2(.002), vec2(.998));
-    vec2 d = radius / uResolution;
-    return texture2D(uColor, uv).rgb * .4 +
-      (texture2D(uColor, clamp(uv + vec2(d.x, 0.), .002, .998)).rgb +
-       texture2D(uColor, clamp(uv - vec2(d.x, 0.), .002, .998)).rgb +
-       texture2D(uColor, clamp(uv + vec2(0., d.y), .002, .998)).rgb +
-       texture2D(uColor, clamp(uv - vec2(0., d.y), .002, .998)).rgb) * .15;
+  // Linear filtering of the colour target can pull a foreground card across a
+  // depth edge. Filter its four texels together with their opaque-scene depth.
+  vec4 transmissionTap(vec2 pixel, float entryDepth, float weight) {
+    vec2 center=(clamp(pixel,vec2(0.),uResolution-1.)+.5)/uResolution;
+    float sourceDepth;
+    if(uHasFilteredDepth) {
+      vec2 tile=(floor(clamp(pixel,vec2(0.),uResolution-1.)*.5)+.5)/ceil(uResolution*.5);
+      sourceDepth=texture2D(uFilteredDepth,tile).r;
+    } else {
+      sourceDepth=viewDepth(texture2D(uDepth,center).r);
+    }
+    if(sourceDepth<=entryDepth+depthBias) return vec4(0.);
+    return vec4(texture2D(uColor,center).rgb,1.)*weight;
+  }
+  vec4 filteredTransmission(vec2 uv, float entryDepth) {
+    vec2 pixel=uv*uResolution-.5, base=floor(pixel), t=fract(pixel);
+    return transmissionTap(base,entryDepth,(1.-t.x)*(1.-t.y))+
+      transmissionTap(base+vec2(1.,0.),entryDepth,t.x*(1.-t.y))+
+      transmissionTap(base+vec2(0.,1.),entryDepth,(1.-t.x)*t.y)+
+      transmissionTap(base+vec2(1.),entryDepth,t.x*t.y);
+  }
+  vec3 sampleTransmission(vec2 uv, float radius, float entryDepth) {
+    vec4 samples=filteredTransmission(uv,entryDepth);
+    // Very smooth glass is covered by the bilinear footprint itself.
+    float surround=.15*smoothstep(.22,.65,radius);
+    if(surround>0.) {
+      vec2 d=radius/uResolution;
+      samples=(1.-4.*surround)*samples+surround*(
+        filteredTransmission(uv+vec2(d.x,0.),entryDepth)+filteredTransmission(uv-vec2(d.x,0.),entryDepth)+
+        filteredTransmission(uv+vec2(0.,d.y),entryDepth)+filteredTransmission(uv-vec2(0.,d.y),entryDepth));
+    }
+    return samples.a>0. ? samples.rgb/samples.a : uBackground;
   }
   void main() {
     vec2 uv = gl_FragCoord.xy / uResolution;
@@ -270,7 +296,7 @@ const fragmentShader = /* glsl */`
       vec2 bandwidth=vec2(1.,2.)*length(vec2(dFdx(phase),dFdy(phase)));
       reedFilter=exp(-bandwidth*bandwidth/24.);
     }
-    if (viewDepth(texture2D(uDepth, uv).r) < z - .008) discard;
+    if (viewDepth(texture2D(uDepth, uv).r) < z - depthBias) discard;
     vec3 N = normalize(vNormal), I = normalize(vViewPosition);
     if(uType>0 && uType<=3 && abs(vShape.z)>uDimensions.z*.5-.00001) {
       float e=.0005;
@@ -335,20 +361,22 @@ const fragmentShader = /* glsl */`
       vec2 candidate=projectUV(point);
       if(any(lessThan(candidate,vec2(.002))) || any(greaterThan(candidate,vec2(.998)))) break;
       float targetDepth=viewDepth(texture2D(uDepth,candidate).r);
-      if(-point.z>=targetDepth && targetDepth>z+.015) {
+      if(-point.z>=targetDepth && targetDepth>z+depthBias) {
         float lo=previous,hi=distance;
         for(int j=0;j<4;j++) {
           float mid=(lo+hi)*.5;
           vec3 probe=exitPoint+direction*mid;
           vec2 probeUV=projectUV(probe);
           float probeDepth=viewDepth(texture2D(uDepth,probeUV).r);
-          if(-probe.z>=probeDepth) hi=mid; else lo=mid;
+          // The bracket must stay on a surface behind the glass. A foreground
+          // card can enter this interval when the ray crosses its silhouette.
+          if(probeDepth>z+depthBias && -probe.z>=probeDepth) hi=mid; else lo=mid;
         }
-        hit=projectUV(exitPoint+direction*(lo+hi)*.5); found=1.; break;
+        hit=projectUV(exitPoint+direction*hi); found=1.; break;
       }
       previous=distance;
     }
-    vec3 through = mix(uBackground, sampleColor(hit, uRoughness * 32. * min(path + .3, 2.)), found);
+    vec3 through = found>.5 ? sampleTransmission(hit,uRoughness*32.*min(path+.3,2.),z) : uBackground;
     #ifdef CUT_LENS
       if(found<.5 && direction.z>0.) {
         vec3 remote=normalize((uInverseView*vec4(direction,0.)).xyz);
@@ -387,7 +415,7 @@ export class ArtGlass extends THREE.Mesh {
   constructor(options = {}) {
     const p = { ...defaults, ...options };
     const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, defines:p.type==='optical'?{CUT_LENS:1}:{}, uniforms: {
-      uExitPlanes: { value: null }, uColor: { value: null }, uDepth: { value: null }, uDebug: { value: 0 }, uResolution: { value: new THREE.Vector2() },
+      uExitPlanes: { value: null }, uColor: { value: null }, uDepth: { value: null }, uFilteredDepth: {value:null}, uHasFilteredDepth:{value:false}, uDebug: { value: 0 }, uResolution: { value: new THREE.Vector2() },
       uProjection: { value: new THREE.Matrix4() }, uInverseView: { value: new THREE.Matrix4() },
       uBackNormal: { value: new THREE.Vector3(0, 0, 1) }, uEdgeColor: { value: new THREE.Color(p.edgeColor) },
       uDimensions: {value:new THREE.Vector3(p.width,p.height,p.thickness)}, uNormalMatrix:{value:new THREE.Matrix3()},
@@ -438,6 +466,13 @@ export class GlassRenderer {
     this.renderer = renderer; this.quality = quality;
     this.opaque = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY[quality].samples });
     this.opaque.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+    // MSAA resolves colours as a coverage average, but resolves depth to a single
+    // sample. A small conservative-depth texture identifies mixed silhouette
+    // texels before glass filters them. It is shared by every glass layer.
+    this.filteredDepth = this.opaque.samples ? new THREE.WebGLRenderTarget(1,1,{
+      format:THREE.RedFormat,type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,
+      magFilter:THREE.NearestFilter,depthBuffer:false
+    }) : null;
     this.targets = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true }));
     this.copyScene = new THREE.Scene(); this.camera = new THREE.Camera();
     this.copyMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
@@ -446,6 +481,21 @@ export class GlassRenderer {
       fragmentShader: `uniform sampler2D uMap; uniform bool uDisplay,uFilmic; varying vec2 vUv;
         #include <tonemapping_pars_fragment>
         void main(){ vec4 c=texture2D(uMap,vUv); if(uDisplay){if(uFilmic)c.rgb=ACESFilmicToneMapping(c.rgb); c=sRGBTransferOETF(c);} gl_FragColor=c; }`,
+    });
+    if(this.filteredDepth) this.depthMaterial=new THREE.ShaderMaterial({
+      depthTest:false,depthWrite:false,toneMapped:false,
+      uniforms:{source:{value:this.opaque.depthTexture},bounds:{value:new THREE.Vector2()},clip:{value:new THREE.Vector2()}},
+      vertexShader:this.copyMaterial.vertexShader,
+      fragmentShader:`uniform sampler2D source;
+        uniform vec2 bounds,clip;
+        void main(){
+          ivec2 origin=2*ivec2(gl_FragCoord.xy), last=ivec2(bounds)-ivec2(1);
+          float d=1.;
+          for(int y=-1;y<=2;y++) for(int x=-1;x<=2;x++)
+            d=min(d,texelFetch(source,clamp(origin+ivec2(x,y),ivec2(0),last),0).r);
+          float z=clip.x*clip.y/(clip.y-d*(clip.y-clip.x));
+          gl_FragColor=vec4(z,0.,0.,1.);
+        }`
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.copyMaterial); this.copyScene.add(this.quad);
     this.glassScene = new THREE.Scene();
@@ -463,6 +513,8 @@ export class GlassRenderer {
     const actual = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.width = actual.x; this.height = actual.y;
     this.opaque.setSize(this.width, this.height);
+    this.filteredDepth?.setSize(Math.ceil(this.width/2),Math.ceil(this.height/2));
+    if(this.depthMaterial) this.depthMaterial.uniforms.bounds.value.set(this.width,this.height);
     this.targets.forEach(t => t.setSize(this.width, this.height));
   }
   copy(texture, target, display = false) {
@@ -495,10 +547,18 @@ export class GlassRenderer {
       }
       sorted.sort((a,b)=>this.depths.get(a)-this.depths.get(b));
     }
+    if(sorted.length && this.filteredDepth) {
+      this.depthMaterial.uniforms.clip.value.set(camera.near,camera.far);
+      this.quad.material=this.depthMaterial;
+      r.setRenderTarget(this.filteredDepth); r.render(this.copyScene,this.camera);
+      this.quad.material=this.copyMaterial;
+    }
     sorted.forEach((g, i) => {
       const target = this.targets[i % 2]; this.copy(current, target);
       const u = g.material.uniforms;
       u.uColor.value = current; u.uDepth.value = this.opaque.depthTexture;
+      u.uHasFilteredDepth.value=!!this.filteredDepth;
+      u.uFilteredDepth.value=this.filteredDepth?.texture || this.opaque.depthTexture;
       u.uResolution.value.set(this.width, this.height);
       u.uProjection.value.copy(camera.projectionMatrix); u.uInverseView.value.copy(camera.matrixWorld);
       u.uNear.value = camera.near; u.uFar.value = camera.far; u.uDark.value = Number(dark);
@@ -514,6 +574,7 @@ export class GlassRenderer {
   }
   dispose() {
     this.opaque.dispose(); this.targets.forEach(t => t.dispose());
+    this.filteredDepth?.dispose(); this.depthMaterial?.dispose();
     this.quad.geometry.dispose(); this.copyMaterial.dispose();
   }
 }

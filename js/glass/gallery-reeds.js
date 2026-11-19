@@ -1,5 +1,6 @@
-import { ArtGlass } from './glass.js';
-import { attachOffcut } from './pane-contact.js';
+import { ArtGlass } from './glass.js?v=card-contact';
+import { createPaneGuard, createLensPass } from './card-pane-contact.js';
+import { attachOffcut } from './pane-contact.js?v=card-contact';
 import { paneProfiles } from './fracture-profile.js';
 
 // Two tilted ellipses enclose the work carousel in depth. The nearest point
@@ -23,6 +24,10 @@ const rails = [
     ]}
 ];
 
+function orient(rotation,angle,pane) {
+  rotation.set(.10+.19*Math.cos(angle),.18+.48*Math.sin(angle)+.10*Math.sin(angle+pane.phase),pane.roll+.19*Math.cos(angle));
+}
+
 export function createGlassOrbits(quality, mobile) {
   const pieces=[];
   for(const rail of rails) {
@@ -38,15 +43,18 @@ export function createGlassOrbits(quality, mobile) {
         opacity:pane.type==='optical'?.90:.83
       });
       const contact = pane.profile===paneProfiles.lance ? attachOffcut(mesh,mobile) : null;
-      pieces.push({mesh,rail,pane,contact});
+      const guide=pane.type==='optical'
+        ? createLensPass(mesh,mobile,(rotation,clock)=>orient(rotation,rail.speed*clock+pane.phase+.42,pane))
+        : null;
+      pieces.push({mesh,rail,pane,contact,guide,guard:createPaneGuard(mesh)});
     }
   }
   return pieces;
 }
 
 export function poseGlassOrbits(pieces, clock, entry, view) {
-  const {width,height,mobile,worldX,worldY,header}=view;
-  for(const {mesh,rail,pane,contact} of pieces) {
+  const {width,height,mobile,worldX,worldY,header,works}=view;
+  for(const {mesh,rail,pane,contact,guide,guard} of pieces) {
     const angle=rail.speed*clock+pane.phase+.42;
     const sin=Math.sin(angle),cos=Math.cos(angle);
     const depth=rail.depth+rail.pitch*(.78*cos+.42*sin);
@@ -55,9 +63,11 @@ export function poseGlassOrbits(pieces, clock, entry, view) {
     // The whole installation rises into frame with the scroll. Panes retain
     // identity, opacity and scale all the way around their respective rail.
     mesh.position.set(worldX(width*x,depth),worldY(header+(height-header)*y+(1-entry)*height*1.26,depth),depth);
-    mesh.rotation.set(.10+.19*cos,.18+.48*sin+.10*Math.sin(angle+pane.phase),pane.roll+.19*cos);
+    orient(mesh.rotation,angle,pane);
     const scale=rail.front?.70:1.0;
     mesh.scale.setScalar(scale*(mobile?.49:1));
     if(contact) contact(clock);
+    const pass=guide && guide(works,clock);
+    guard(works,pass);
   }
 }

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { ArtGlass } from './glass.js';
+import { ArtGlass } from './glass.js?v=card-contact';
 
 const turn = 2 * Math.PI;
 const pace = 1.78;
@@ -92,7 +92,7 @@ export function attachOffcut(parent, mobile) {
   // The pair shares one background/depth capture and one layer. Each solid
   // still uses its own normal matrix, local flute coordinates and thickness.
   const u=chip.material.uniforms, source=parent.material.uniforms;
-  for (const key of ['uColor','uDepth','uResolution','uProjection','uInverseView',
+  for (const key of ['uColor','uDepth','uHasFilteredDepth','uFilteredDepth','uResolution','uProjection','uInverseView',
     'uNear','uFar','uDark','uBackground','uTraceDistance']) u[key]=source[key];
   const viewMatrix=new T.Matrix4();
   chip.onBeforeRender=(_renderer,_scene,camera)=>{

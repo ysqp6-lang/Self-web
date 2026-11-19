@@ -353,8 +353,10 @@ export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,ho
   const setFoilPointer=frontTexture && frontFinish && applyFaceFinish(front,frontFinish,aspect,dieUniforms,holoStrength);
   const edge=gildedEdge(front,z);
   const outer=boundaries(aspect),inner=boundaries(aspect,.00046*Math.min(1,aspect));
+  const stockGeometry=edgeGeometry(inner,outer,z);
   const group=new T.Group();
-  group.add(new T.Mesh(faceGeometry(inner,1,z),front),new T.Mesh(faceGeometry(inner,-1,z),foil),new T.Mesh(edgeGeometry(inner,outer,z),edge));
+  group.userData.stockGeometry=stockGeometry;
+  group.add(new T.Mesh(faceGeometry(inner,1,z),front),new T.Mesh(faceGeometry(inner,-1,z),foil),new T.Mesh(stockGeometry,edge));
   group.userData.frontMaterial=front;
   if(setFoilPointer) group.userData.setFoilPointer=setFoilPointer;
   let disposed=false;
