@@ -55,7 +55,7 @@ button{font:inherit;background:none;color:inherit;border:0;padding:5px 0;cursor:
 .live .print-only .print-still {visibility:visible}
 .work-shelf {min-width:0;margin:22px 0 0;padding:0 0 18px;border:0;border-bottom:1px solid var(--line)}
 .work-shelf legend {margin:0 0 10px;padding:0;font-weight:540;font-size:14px}
-.prints {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
+.prints {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
 .prints label {position:relative;min-width:0;cursor:pointer}
 .prints input {position:absolute;opacity:0;width:1px;height:1px}
 .sample {display:block;border-bottom:2px solid transparent;padding-bottom:6px}
@@ -75,6 +75,7 @@ main:has(#work-fuji:checked),.prints label:has(#work-fuji){--work-title:"富士�
 main:has(#work-color-studio:checked),.prints label:has(#work-color-studio){--work-title:"KyFold Color Studio";--holo:url(prints/color-studio.webp?v=fullfoil);--plain:url(prints/color-studio-plain.webp);--satin:url(prints/color-studio-satin.webp);--orbit:url(prints/color-studio-orbit.webp);--ribbon:url(prints/color-studio-ribbon.webp?v=corner);--combined:url(prints/color-studio-holo-ribbon.webp?v=soft-foil);}
 main:has(#work-kyremote:checked),.prints label:has(#work-kyremote){--work-title:"KyRemote";--holo:url(prints/kyremote.webp?v=fullfoil);--plain:url(prints/kyremote-plain.webp);--satin:url(prints/kyremote-satin.webp);--orbit:url(prints/kyremote-orbit.webp);--ribbon:url(prints/kyremote-ribbon.webp?v=corner);--combined:url(prints/kyremote-holo-ribbon.webp?v=soft-foil);}
 main:has(#work-ai-notes:checked),.prints label:has(#work-ai-notes){--work-title:"AI 随记";--holo:url(prints/ai-notes.webp?v=fullfoil);--plain:url(prints/ai-notes-plain.webp);--satin:url(prints/ai-notes-satin.webp);--orbit:url(prints/ai-notes-orbit.webp);--ribbon:url(prints/ai-notes-ribbon.webp?v=corner);--combined:url(prints/ai-notes-holo-ribbon.webp?v=soft-foil);}
+main:has(#work-kydecision:checked),.prints label:has(#work-kydecision){--work-title:"Kev & Laya";--holo:url(prints/kydecision.webp?v=fullfoil);--plain:url(prints/kydecision-plain.webp);--satin:url(prints/kydecision-satin.webp);--orbit:url(prints/kydecision-orbit.webp);--ribbon:url(prints/kydecision-ribbon.webp?v=corner);--combined:url(prints/kydecision-holo-ribbon.webp?v=soft-foil);}
 main:has(input[name="face"][value="holo-ribbon"]:checked) :is(.print-still,.sample-art){background-image:var(--combined)}
 main:has(input[name="face"][value="holo"]:checked) :is(.print-still,.sample-art){background-image:var(--holo)}
 main:has(input[name="face"][value="plain"]:checked) :is(.print-still,.sample-art){background-image:var(--plain)}

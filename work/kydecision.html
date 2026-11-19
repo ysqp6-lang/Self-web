@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kev &amp; Laya · Kysoul</title>
+    <meta name="description" content="两项本地决策模型实验。Kev 为软件任务选择推理强度，Laya 判断群聊助手是否应该接话。">
+    <link rel="canonical" href="https://kysoul.me/work/kydecision.html">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#faf8f3">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Kysoul">
+    <meta property="og:title" content="Kev &amp; Laya · Kysoul">
+    <meta property="og:description" content="两项本地决策模型实验。Kev 为软件任务选择推理强度，Laya 判断群聊助手是否应该接话。">
+    <meta property="og:url" content="https://kysoul.me/work/kydecision.html">
+    <meta property="og:image" content="https://kysoul.me/assets/works/kydecision.webp">
+    <meta property="og:image:width" content="1440">
+    <meta property="og:image:height" content="900">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+    <link rel="shortcut icon" href="../assets/favicon/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="../assets/favicon/site.webmanifest">
+
+    <link rel="preload" href="../fonts/Blanquotey.woff" as="font" type="font/woff" crossorigin>
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/page.css?v=edition08">
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a class="wordmark" href="../index.html">Kysoul</a>
+            <nav class="site-nav" aria-label="主导航">
+                <a href="../index.html#works" aria-current="page">作品</a>
+                <a href="../index.html#about">关于</a>
+                <a href="mailto:1613609692@qq.com">写信</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+        <article>
+            <header class="shell work-head">
+                <p class="kicker"><a href="../index.html#kydecision">← 回到作品展厅</a>　·　08 / 08</p>
+                <h1>Kev &amp; Laya</h1>
+                <p class="sub">接到任务，该花多少力气想？群里来了一条消息，该不该接话？</p>
+                <dl class="facts">
+                    <div><dt>类型</dt><dd>决策模型实验</dd></div>
+                    <div><dt>工作</dt><dd>数据整理、微调与评测</dd></div>
+                    <div><dt>时间</dt><dd>2026</dd></div>
+                </dl>
+            </header>
+            <div class="shell">
+                <figure class="case-figure">
+                    <img src="../assets/works/kydecision.webp" width="1440" height="900" alt="深蓝底的双模型图版。左侧四条蓝色分支表示推理档位，右侧两条琥珀色分支表示是否回复。">
+                </figure>
+                <div class="decision-pair">
+                    <section class="prose" aria-labelledby="kev-title">
+                        <h2 id="kev-title">Kev · 分配推理强度</h2>
+                        <p>改一个错别字和改一套跨模块接口，值得投入的推理时间不同。在 KyDecision 项目里，我基于开源 Kev-0.8B 做了本地微调，让模型读任务描述，在四档推理强度中给出建议。</p>
+                        <p>第一轮高分引出了一个问题：输入里藏着难度标签。删掉这些线索重新训练后，模型在 86 个测试任务的 258 项判断中，综合准确率为 30.2%。这次复测覆盖推理档位、任务难度和失败代价。目前它仍是路由实验。</p>
+                    </section>
+                    <section class="prose" aria-labelledby="laya-title">
+                        <h2 id="laya-title">Laya · 决定何时接话</h2>
+                        <p>同样一句“解决了”，可能是对机器人的回应，也可能是两位群友在聊天。我用群聊场景微调 Laya，让助手在生成回复之前先判断是否该接话，同时估计消息是垃圾推广的可能性。</p>
+                        <p>我留出 11 条消息单独测试。Laya 对其中 9 条的回复判断与标注一致。这组样本没有垃圾推广正例，推广识别还需要另行验证。</p>
+                    </section>
+                </div>
+                <nav class="work-nav" aria-label="其他作品">
+                    <a href="./ai-notes.html"><span class="kicker">← 上一件</span><span class="name">AI 随记</span></a>
+                    <a href="./eclipse.html"><span class="kicker">下一件 →</span><span class="name">日食加载动画</span></a>
+                </nav>
+            </div>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell">
+            <p class="kicker">写信给我</p>
+            <a class="footer-mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+            <p class="footer-note">对这些作品、前端视觉或 WebGL 有想法，直接发邮件就行，我基本都会回。</p>
+            <div class="footer-base">
+                <p>© 2026 Kysoul · 杨添富</p>
+                <ul class="footer-links">
+                    <li><a href="../index.html#works">作品</a></li>
+                    <li><a href="../index.html#about">关于</a></li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+    <script src="../js/parallax.js" defer></script>
+</body>
+</html>

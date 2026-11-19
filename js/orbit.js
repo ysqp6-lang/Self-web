@@ -22,7 +22,7 @@
     showPrints(staticMode);
     if (staticMode) return;
     try {
-      const { mountGallery } = await import('./orbit-gallery.js?v=soft-foil');
+      const { mountGallery } = await import('./orbit-gallery.js?v=edition08');
       if (id !== generation) return;
       const dispose = await mountGallery(() => id === generation, {
         frontFinish,

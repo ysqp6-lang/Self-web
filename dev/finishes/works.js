@@ -10,6 +10,7 @@ export const WORKS = [
   {id: 'color-studio', title: 'KyFold Color Studio', edition: '05', aspect: 1.6, src: asset('works/color-studio.webp')},
   {id: 'kyremote', title: 'KyRemote', edition: '06', aspect: .625, src: asset('works/kyremote-interface.webp'), focus: [.5, 1], holoStrength: .68},
   {id: 'ai-notes', title: 'AI 随记', edition: '07', aspect: 1.6, src: asset('works/ai-notes.webp'), holoStrength: .55},
+  {id: 'kydecision', title: 'Kev & Laya', edition: '08', aspect: 1.6, src: asset('works/kydecision.webp'), holoStrength: .63},
 ];
 
 // Each successful call returns a fitted, caller-owned texture. Looking up a

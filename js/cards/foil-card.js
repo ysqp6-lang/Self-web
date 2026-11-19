@@ -55,25 +55,49 @@ function drawWordmark(ctx, x, y, width) {
   ctx.restore();
 }
 
-// An engraved relief plate. Its longitudinal cuts follow a folded ribbon in
-// three dimensions. Sorting their facets leaves proper occlusion at the fold.
-// Red records relief, green records grating direction, blue is silver ink.
-function engrave(ctx, w, h, portrait) {
+function foldedSection(u, portrait) {
+  const cu=Math.cos(u), su=Math.sin(u);
+  const twist=u*.5+(portrait?.56:-.30)+.26*Math.sin(2*u);
+  const angle=portrait?-1.01:-.43, c=Math.cos(angle), s=Math.sin(angle);
+  return t=>{
+    const radius=1+.44*t*Math.cos(twist);
+    const x=radius*cu*(1+.12*Math.cos(u-.3)), y=radius*su;
+    const z=.52*t*Math.sin(twist)+.52*Math.sin(2*u+.48)+.10*Math.cos(3*u)-.09*t*t;
+    const yy=y*.72-z*.70, depth=z*.72+y*.70;
+    return [x*c-yy*s, x*s+yy*c, depth];
+  };
+}
+
+// Edition 08 folds back through a second opening. Different depths at the
+// crossover keep the two branches legible, even as a small corner impression.
+function crossedSection(u) {
+  const su=Math.sin(u), cu=Math.cos(u), twice=Math.sin(2*u);
+  const x=1.14*su, y=.61*twice, z=.32*cu;
+  const dx=1.14*cu, dy=1.22*Math.cos(2*u), dz=-.32*su;
+  const flat=Math.hypot(dx,dy), speed=Math.hypot(flat,dz);
+  const twist=.5*u+.36+.28*Math.sin(2*u+.4);
+  const wide=(.245+.06*Math.cos(u-.44))*Math.cos(twist);
+  const tall=(.245+.06*Math.cos(u-.44))*Math.sin(twist);
+  const bx=-dy/flat*wide-dz*dx/(flat*speed)*tall;
+  const by=dx/flat*wide-dz*dy/(flat*speed)*tall;
+  const bz=flat/speed*tall;
+  return t=>{
+    const px=x+bx*t, py=y+by*t, pz=z+bz*t;
+    const yy=.95*py-.31*pz;
+    return [.96*px+.28*yy, -.28*px+.96*yy, .31*py+.95*pz];
+  };
+}
+
+// The relief plate stores facet height, ruling direction and silver type in RGB.
+function engrave(ctx, w, h, portrait, crossed) {
   const turns = 200, bands = 46, grid = [], quads = [];
   let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
   for (let i=0; i<=turns; i++) {
-    const u=TAU*i/turns, cu=Math.cos(u), su=Math.sin(u);
+    const u=TAU*i/turns;
+    const section=crossed?crossedSection(u):foldedSection(u,portrait);
     const row=[];
     for (let j=0; j<=bands; j++) {
-      const t=j/bands*2-1;
-      const twist=u*.5+(portrait?.56:-.30)+.26*Math.sin(2*u);
-      const radius=1+.44*t*Math.cos(twist);
-      const x=radius*cu*(1+.12*Math.cos(u-.3));
-      const y=radius*su;
-      const z=.52*t*Math.sin(twist)+.52*Math.sin(2*u+.48)+.10*Math.cos(3*u)-.09*t*t;
-      const yy=y*.72-z*.70, depth=z*.72+y*.70;
-      const angle=portrait?-1.01:-.43, c=Math.cos(angle), s=Math.sin(angle);
-      const p=[x*c-yy*s, x*s+yy*c, depth];
+      const p=section(j/bands*2-1);
       row.push(p);minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
       minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);
     }
@@ -113,13 +137,13 @@ function engrave(ctx, w, h, portrait) {
   return [(minX*scale+cx)/w, 1-(maxY*scale+cy)/h, (maxX-minX)*scale/w, (maxY-minY)*scale/h];
 }
 
-export function createCardArtwork({aspect=1.6}={}) {
+export function createCardArtwork({aspect=1.6,edition='01'}={}) {
   const portrait=aspect<1;
   const c=document.createElement('canvas');
   c.width=portrait?640:1024;c.height=portrait?1024:640;
   const w=c.width,h=c.height,ctx=c.getContext('2d'), margin=portrait?45:53;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-  const ribbonBounds=engrave(ctx,w,h,portrait);
+  const ribbonBounds=engrave(ctx,w,h,portrait,Number(edition)===8);
   drawWordmark(ctx,margin,portrait?54:47,portrait?220:224);
   // Small typography is part of the print and is visible on the reverse only.
   ctx.fillStyle='#0000aa';ctx.font='500 16px Helvetica, Arial, sans-serif';
@@ -138,10 +162,10 @@ export function createCardArtwork({aspect=1.6}={}) {
   return {plate,numbers,ribbonBounds,dispose(){plate.dispose();numbers.dispose();}};
 }
 
-function obtainArtwork(aspect) {
-  const key=aspect<1?'portrait':'landscape';
+function obtainArtwork(aspect,id) {
+  const key=(aspect<1?'portrait':'landscape')+(id===8?'-08':'');
   let entry=library.get(key);
-  if(!entry){entry={art:createCardArtwork({aspect}),count:0};library.set(key,entry);}
+  if(!entry){entry={art:createCardArtwork({aspect,edition:id}),count:0};library.set(key,entry);}
   entry.count++;
   return {art:entry.art,release(){
     if(--entry.count===0){entry.art.dispose();library.delete(key);}
@@ -313,8 +337,8 @@ const atlasBounds = [
 ];
 
 export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,holoStrength=1,edition='01',artwork=null,onArtworkReady}={}) {
-  const lease=artwork?null:obtainArtwork(aspect), art=artwork||lease.art;
   const id=Math.min(99,Math.max(0,parseInt(edition,10)||0)),z=.0095;
+  const lease=artwork?null:obtainArtwork(aspect,id), art=artwork||lease.art;
   const dies=aspect>=1 && id>=2 && id<=7 ? retainDies() : null;
   // Sharing the uniform objects also covers cards compiled before the atlas is ready.
   const dieUniforms={
@@ -334,6 +358,7 @@ export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,ho
   group.userData.frontMaterial=front;
   if(setFoilPointer) group.userData.setFoilPointer=setFoilPointer;
   let disposed=false;
+  if(id===8 && onArtworkReady) queueMicrotask(()=>{if(!disposed) onArtworkReady();});
   if(dies) dies.ready.then(ready=>{
     if(!ready || disposed) return;
     const tile=id-2, [left,top,right,bottom]=atlasBounds[tile];

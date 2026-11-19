@@ -183,16 +183,17 @@ html.ribbon-only .orbit:not(.is-3d) .card-media::after {
     right: 0;
     width: 20%; /* .32 of the short edge in a 16:10 frame */
     aspect-ratio: 1;
-    background: url('../assets/cards/corner-ribbons.webp') var(--ribbon-cell, 0%) center / 700% 100% no-repeat;
+    background: url('../assets/cards/corner-ribbons.webp?v=08') var(--ribbon-cell, 0%) center / 800% 100% no-repeat;
     pointer-events: none;
 }
 html.ribbon-only .orbit:not(.is-3d) .card--portrait .card-media::after { width: 32%; }
-#vortex { --ribbon-cell: 16.666667%; }
-#legacy { --ribbon-cell: 33.333333%; }
-#fuji { --ribbon-cell: 50%; }
-#color-studio { --ribbon-cell: 66.666667%; }
-#kyremote { --ribbon-cell: 83.333333%; }
-#ai-notes { --ribbon-cell: 100%; }
+#vortex { --ribbon-cell: 14.285714%; }
+#legacy { --ribbon-cell: 28.571429%; }
+#fuji { --ribbon-cell: 42.857143%; }
+#color-studio { --ribbon-cell: 57.142857%; }
+#kyremote { --ribbon-cell: 71.428571%; }
+#ai-notes { --ribbon-cell: 85.714286%; }
+#kydecision { --ribbon-cell: 100%; }
 
 .card > a:hover .card-media img { transform: scale(1.05); }
 
