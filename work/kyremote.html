@@ -14,9 +14,9 @@
     <meta property="og:title" content="KyRemote · Kysoul">
     <meta property="og:description" content="离开电脑，也能接着刚才那段对话。KyRemote 把电脑上的工作区和会话带到 iPhone 与 iPad，手机发出的下一句话会回到原来的会话里。">
     <meta property="og:url" content="https://kysoul.me/work/kyremote.html">
-    <meta property="og:image" content="https://kysoul.me/assets/works/kyremote.webp">
-    <meta property="og:image:width" content="1440">
-    <meta property="og:image:height" content="900">
+    <meta property="og:image" content="https://kysoul.me/assets/exhibits/kyremote.webp">
+    <meta property="og:image:width" content="900">
+    <meta property="og:image:height" content="1440">
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="../css/tokens.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/page.css">
+    <link rel="stylesheet" href="../css/product-demo.css">
 </head>
 <body>
     <header class="site-header">
@@ -55,18 +56,54 @@
                 </dl>
             </header>
             <div class="shell">
-                <div class="case-layout case-portrait">
-                    <figure class="case-figure">
-                        <a href="../assets/works/kyremote-interface.webp" aria-label="查看完整界面图">
-                            <img src="../assets/works/kyremote-interface.webp" width="760" height="1303" alt="KyRemote 手机会话示例，回复、代码块和底部输入区显示在浅色渐变背景上。">
-                        </a>
-                        <figcaption>手机端离线演示画面，展示长回复、代码块和输入栏。</figcaption>
-                    </figure>
+                <section id="demo" class="product-demo remote-demo" data-product="remote" aria-labelledby="remote-demo-title">
+                    <div class="remote-rail">
+                        <p class="demo-category">本地会话演示</p>
+                        <h2 id="remote-demo-title">继续会话</h2>
+                        <p class="demo-lede">选一段对话，接着写。消息只保留在本页，刷新即清空。</p>
+                        <div class="thread-index" aria-label="示例会话">
+                            <a href="#remote-layout" data-thread="remote-layout"><small>作品集</small><span>首页排版</span></a>
+                            <a href="#remote-print" data-thread="remote-print"><small>工作室</small><span>印刷打样</span></a>
+                        </div>
+                    </div>
+                    <div class="remote-screen">
+                        <section class="thread" id="remote-layout" data-chat>
+                            <p class="thread-head"><span>作品集</span> / 首页排版</p>
+                            <div class="chat-stream" role="log" aria-label="首页排版消息">
+                                <p class="message mine"><span>我</span>让读者先看到照片，再读题注。</p>
+                                <p class="message"><span>示例助手</span>那就把标题放到照片下方。横图铺满版心，竖图两侧留白。</p>
+                            </div>
+                        </section>
+                        <section class="thread" id="remote-print" data-chat>
+                            <p class="thread-head"><span>工作室</span> / 印刷打样</p>
+                            <div class="chat-stream" role="log" aria-label="印刷打样消息">
+                                <p class="message mine"><span>我</span>打样前要确认哪些东西？</p>
+                                <p class="message"><span>示例助手</span>先看纸张和照片暗部，再对照裁切线检查留白。</p>
+                            </div>
+                        </section>
+                        <form class="chat-composer" data-controls hidden>
+                            <label class="demo-sr" for="remote-message">写一条示例消息</label>
+                            <input id="remote-message" type="text" maxlength="240" autocomplete="off" placeholder="写一条示例消息…" required>
+                            <button class="send" type="submit">发送</button>
+                        </form>
+                        <p class="local-receipt" role="status" data-chat-status></p>
+                    </div>
+                </section>
+                <div class="product-story">
                     <div class="work-body prose">
                         <p>离开电脑，也能接着刚才那段对话。KyRemote 把电脑上的工作区和会话带到 iPhone 与 iPad，手机发出的下一句话会回到原来的会话里。</p>
                         <p>手机屏幕上最常用的是读回复和接着输入。回复直接铺在底色上，代码块单独成面，输入栏停在拇指够得到的位置。连接主机后，再按工作区进入对应的会话。</p>
                         <p class="case-credit">KyRemote 基于开源的 DSH Remote 项目开发。</p>
                     </div>
+                    <details class="case-original">
+                        <summary>查看完整界面实拍</summary>
+                        <figure class="case-figure">
+                            <a href="../assets/works/kyremote-interface.webp" aria-label="查看完整界面图">
+                                <img src="../assets/works/kyremote-interface.webp" width="760" height="1303" alt="KyRemote 手机会话示例，回复、代码块和底部输入区显示在浅色渐变背景上。">
+                            </a>
+                            <figcaption>手机端离线演示画面，展示长回复、代码块和输入栏。</figcaption>
+                        </figure>
+                    </details>
                 </div>
                 <nav class="work-nav" aria-label="其他作品">
                     <a href="./color-studio.html"><span class="kicker">← 上一件</span><span class="name">KyFold Color Studio</span></a>
@@ -91,5 +128,6 @@
         </div>
     </footer>
     <script src="../js/parallax.js" defer></script>
+    <script src="../js/product-demos.js" defer></script>
 </body>
 </html>

@@ -14,7 +14,7 @@
     <meta property="og:title" content="KyFold Color Studio · Kysoul">
     <meta property="og:description" content="同一个 K，换一种蓝，高光和折面的关系就变了。这个调色工作台把图标拆成竖笔、上翼和下翼，三部分都可以单独调整。">
     <meta property="og:url" content="https://kysoul.me/work/color-studio.html">
-    <meta property="og:image" content="https://kysoul.me/assets/works/color-studio.webp">
+    <meta property="og:image" content="https://kysoul.me/assets/exhibits/color-studio.webp">
     <meta property="og:image:width" content="1440">
     <meta property="og:image:height" content="900">
     <meta name="twitter:card" content="summary_large_image">
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="../css/tokens.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/page.css">
+    <link rel="stylesheet" href="../css/product-demo.css">
 </head>
 <body>
     <header class="site-header">
@@ -55,18 +56,77 @@
                 </dl>
             </header>
             <div class="shell">
-                <div class="case-layout">
-                    <figure class="case-figure">
-                        <a href="../assets/works/color-studio-interface.webp" aria-label="查看完整界面图">
-                            <img src="../assets/works/color-studio-interface.webp" width="1440" height="900" alt="KyFold 调色工作台，中间预览蓝色折叠 K，左右分别是部件选择和配色控件。">
-                        </a>
-                        <figcaption>工作台里的蓝色 K。左侧选择部件，右侧调整当前选区。</figcaption>
-                    </figure>
+                <section id="demo" class="product-demo studio-demo" data-product="studio" aria-labelledby="studio-demo-title">
+                    <div class="studio-image">
+                        <div class="specimen-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <svg viewBox="140 68 770 921" role="img" aria-label="KyFold 三片折面的配色预览"><defs><linearGradient id="light-stem" x1="0" y1="0" x2="1" y2=".9">
+                                        <stop offset="0" stop-color="#101b3c"/>
+                                        <stop offset=".29" stop-color="#347ff5" data-tone="body"/>
+                                        <stop offset=".52" stop-color="#e0f2ff" data-light/>
+                                        <stop offset=".67" stop-color="#347ff5" data-tone="body"/>
+                                        <stop offset="1" stop-color="#111f42"/>
+                                    </linearGradient>
+                                    <linearGradient id="light-upper" x1="0" y1=".9" x2="1" y2="0">
+                                        <stop offset="0" stop-color="#101b3c"/>
+                                        <stop offset=".29" stop-color="#70caff" data-tone="body"/>
+                                        <stop offset=".52" stop-color="#e0f2ff" data-light/>
+                                        <stop offset=".67" stop-color="#70caff" data-tone="body"/>
+                                        <stop offset="1" stop-color="#111f42"/>
+                                    </linearGradient>
+                                    <linearGradient id="light-lower" x1=".1" y1=".1" x2=".95" y2=".82">
+                                        <stop offset="0" stop-color="#101b3c"/>
+                                        <stop offset=".29" stop-color="#617eff" data-tone="body"/>
+                                        <stop offset=".52" stop-color="#e0f2ff" data-light/>
+                                        <stop offset=".67" stop-color="#617eff" data-tone="body"/>
+                                        <stop offset="1" stop-color="#111f42"/>
+                                    </linearGradient><linearGradient id="fold-light" gradientUnits="userSpaceOnUse" x1="247.0423572744015" y1="248.92817679558013" x2="377.16390423572744" y2="458.25414364640886"><stop offset="0" stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white" stop-opacity=".12"/><stop offset=".9" stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white"/></linearGradient></defs>
+                                <path d="M 420.53775 130.12155 C 439.39595 116.92081 458.25414 131.06446 458.25414 156.52302 L 458.25414 332.84715 C 403.56538 373.39227 372.44936 403.56538 377.1639 458.25414 L 378.10681 746.78453 C 378.10681 783.55801 366.7919 802.41621 337.56169 824.10313 L 280.98711 863.70534 C 239.49908 893.87845 209.32597 868.41989 209.32597 826.93186 L 209.32597 314.93186 C 209.32597 289.4733 220.64088 266.84346 242.32781 251.75691 Z" fill="url(#light-stem)"/>
+                                <path d="M 458.25414 332.84715 L 738.29834 133.89319 C 780.72928 103.72007 838.24678 133.89319 838.24678 185.75322 L 838.24678 279.10129 C 838.24678 300.78821 827.87477 320.58932 809.95948 333.79006 L 523.31492 541.2302 L 377.1639 458.25414 C 372.44936 403.56538 403.56538 373.39227 458.25414 332.84715 Z" fill="url(#light-upper)"/>
+                                <path d="M 377.1639 458.25414 L 796.75875 691.15285 C 823.16022 705.2965 838.24678 731.69797 838.24678 759.98527 L 838.24678 838.24678 C 838.24678 908.96501 760.92818 952.33886 700.58195 915.56538 L 378.10681 718.49724 Z" fill="url(#light-lower)"/><g fill="none" stroke-linecap="round"><path d="M 247.04236 248.92818 C 210.26888 320.58932 258.35727 382.82136 377.1639 458.25414 L 796.75875 691.15285" stroke="url(#fold-light)" stroke-width="1.8858195211786373" opacity=".9"/><path d="M 458.25414 332.84715 C 403.56538 373.39227 372.44936 403.56538 377.1639 458.25414 L 378.10681 746.78453" stroke="#f3fbff" stroke-width="1.6972375690607735" opacity=".75"/><path d="M 420.53775 130.12155 C 439.39595 116.92081 458.25414 131.06446 458.25414 156.52302 L 458.25414 332.84715 L 738.29834 133.89319 C 780.72928 103.72007 838.24678 133.89319 838.24678 185.75322 L 838.24678 279.10129 C 838.24678 300.78821 827.87477 320.58932 809.95948 333.79006 L 523.31492 541.2302 L 796.75875 691.15285 C 823.16022 705.2965 838.24678 731.69797 838.24678 759.98527 L 838.24678 838.24678 C 838.24678 908.96501 760.92818 952.33886 700.58195 915.56538 L 378.10681 718.49724 L 378.10681 746.78453 C 378.10681 783.55801 366.7919 802.41621 337.56169 824.10313 L 280.98711 863.70534 C 239.49908 893.87845 209.32597 868.41989 209.32597 826.93186 L 209.32597 314.93186 C 209.32597 289.4733 220.64088 266.84346 242.32781 251.75691 Z" stroke="#eafbff" stroke-width="1.1786372007366483" opacity=".6"/></g></svg>
+                    </div>
+                    <div class="demo-console">
+                        <p class="demo-category">配色试样</p>
+                        <h2 id="studio-demo-title">折面的颜色</h2>
+                        <p class="demo-lede">同一个 K，分别为竖笔、上翼和下翼上色。</p>
+                        <div data-controls hidden>
+                            <fieldset>
+                                <legend>选择折面</legend>
+                                <div class="segment-control">
+                                    <label><input type="radio" name="facet" value="stem" checked><span>竖笔</span></label>
+                                    <label><input type="radio" name="facet" value="upper"><span>上翼</span></label>
+                                    <label><input type="radio" name="facet" value="lower"><span>下翼</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset>
+                                <legend>主色</legend>
+                                <div class="color-controls">
+                                    <label class="color-well"><input type="color" value="#347ff5" aria-label="自定义折面主色"><output data-hex>#347FF5</output></label>
+                                    <button class="swatch" style="--paint:#347ff5" data-color="#347ff5" aria-label="群青" title="群青"></button>
+                                    <button class="swatch" style="--paint:#53c9a7" data-color="#53c9a7" aria-label="薄荷绿" title="薄荷绿"></button>
+                                    <button class="swatch" style="--paint:#ed8a58" data-color="#ed8a58" aria-label="柿橙" title="柿橙"></button>
+                                    <button class="swatch" style="--paint:#ad91e7" data-color="#ad91e7" aria-label="藤紫" title="藤紫"></button>
+                                </div>
+                            </fieldset>
+                            <label class="range-caption" for="light-slider">高光位置 <output for="light-slider" data-light-value>52%</output></label>
+                            <input id="light-slider" type="range" min="22" max="78" value="52" aria-valuetext="52%">
+                        </div>
+                        <a class="demo-text-link" href="https://kyfold.com/color-studio/">打开完整调色工作台 ↗</a>
+                    </div>
+                </section>
+                <div class="product-story">
                     <div class="work-body prose">
                         <p>同一个 K，换一种蓝，高光和折面的关系就变了。这个调色工作台把图标拆成竖笔、上翼和下翼，三部分都可以单独调整。</p>
                         <p>选中一片折面，拖动渐变的位置，再看图标缩小后的样子。预设可以一次换掉三片的主色，也可以保留原有明暗，只改一处高光。</p>
-                        <a class="case-action" href="https://kyfold.com/color-studio/">打开调色工作台 ↗</a>
                     </div>
+                    <details class="case-original">
+                        <summary>查看完整界面实拍</summary>
+                        <figure class="case-figure">
+                            <a href="../assets/works/color-studio-interface.webp" aria-label="查看完整界面图">
+                                <img src="../assets/works/color-studio-interface.webp" width="1440" height="900" alt="KyFold 调色工作台，中间预览蓝色折叠 K，左右分别是部件选择和配色控件。">
+                            </a>
+                            <figcaption>工作台里的蓝色 K。左侧选择部件，右侧调整当前选区。</figcaption>
+                        </figure>
+                    </details>
                 </div>
                 <nav class="work-nav" aria-label="其他作品">
                     <a href="./fuji.html"><span class="kicker">← 上一件</span><span class="name">富士山</span></a>
@@ -91,5 +151,6 @@
         </div>
     </footer>
     <script src="../js/parallax.js" defer></script>
+    <script src="../js/product-demos.js" defer></script>
 </body>
 </html>

@@ -14,7 +14,7 @@
     <meta property="og:title" content="Kev &amp; Laya · Kysoul">
     <meta property="og:description" content="两项本地决策模型实验。Kev 为软件任务选择推理强度，Laya 判断群聊助手是否应该接话。">
     <meta property="og:url" content="https://kysoul.me/work/kydecision.html">
-    <meta property="og:image" content="https://kysoul.me/assets/works/kydecision.webp">
+    <meta property="og:image" content="https://kysoul.me/assets/exhibits/kydecision.webp">
     <meta property="og:image:width" content="1440">
     <meta property="og:image:height" content="900">
     <meta name="twitter:card" content="summary_large_image">
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="../css/tokens.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/page.css?v=edition08">
+    <link rel="stylesheet" href="../css/decision-demo.css">
 </head>
 <body>
     <header class="site-header">
@@ -44,7 +45,8 @@
 
     <main class="main" id="main" tabindex="-1">
         <article>
-            <header class="shell work-head">
+            <div class="shell dm-hero">
+            <header class="work-head">
                 <p class="kicker"><a href="../index.html#kydecision">← 回到作品展厅</a>　·　08 / 08</p>
                 <h1>Kev &amp; Laya</h1>
                 <p class="sub">接到任务，该花多少力气想？群里来了一条消息，该不该接话？</p>
@@ -53,11 +55,94 @@
                     <div><dt>工作</dt><dd>数据整理、微调与评测</dd></div>
                     <div><dt>时间</dt><dd>2026</dd></div>
                 </dl>
+                <a class="dm-jump" href="#demo">试试模型判断 <span aria-hidden="true">↓</span></a>
             </header>
-            <div class="shell">
                 <figure class="case-figure">
-                    <img src="../assets/works/kydecision.webp" width="1440" height="900" alt="深蓝底的双模型图版。左侧四条蓝色分支表示推理档位，右侧两条琥珀色分支表示是否回复。">
+                    <img src="../assets/exhibits/kydecision.webp" width="1440" height="900" alt="两组悬起的金属折片。蓝色的四片代表推理档位，铜色的两片代表接话与安静。">
                 </figure>
+            </div>
+            <div class="shell">
+                <section class="dm-demo" id="demo" aria-labelledby="dm-title">
+                    <h2 id="dm-title">试试模型判断</h2>
+                    <p class="dm-note">选一个场景，比较各选项的概率。六条示例都已在本地模型上运行，页面回放当次结果。</p>
+                    <div class="dm-grid">
+                    <section class="dm-instrument dm-kev" aria-labelledby="kev-demo-title">
+                        <header><h3 id="kev-demo-title">Kev</h3><span>分配推理强度</span></header>
+                        <fieldset><legend class="visually-hidden">Kev · 选择输入示例</legend>
+                                <input class="visually-hidden" type="radio" name="kev-case" id="kev-case-1" value="1" aria-controls="kev-case-1-result" checked><label for="kev-case-1">文字校对</label>
+                                <input class="visually-hidden" type="radio" name="kev-case" id="kev-case-2" value="2" aria-controls="kev-case-2-result"><label for="kev-case-2">功能迭代</label>
+                                <input class="visually-hidden" type="radio" name="kev-case" id="kev-case-3" value="3" aria-controls="kev-case-3-result"><label for="kev-case-3">架构变更</label>
+                                <div class="dm-result" data-case="1" id="kev-case-1-result" role="region" aria-label="文字校对的模型输出">
+                                    <blockquote>请把展览首页标题里的一个错别字改正，其他内容保持原样。</blockquote>
+                                    <div class="dm-verdict"><span>所选档位</span><strong>中</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>低</span><span class="dm-track" aria-hidden="true"><i style="--fill:30.374%"></i></span><span>30.4%</span></li>
+                                            <li><span>中</span><span class="dm-track" aria-hidden="true"><i style="--fill:37.288%"></i></span><span>37.3%</span></li>
+                                            <li><span>高</span><span class="dm-track" aria-hidden="true"><i style="--fill:26.244%"></i></span><span>26.2%</span></li>
+                                            <li><span>极高</span><span class="dm-track" aria-hidden="true"><i style="--fill:6.094%"></i></span><span>6.1%</span></li>
+                                    </ul>
+                                </div>
+                                <div class="dm-result" data-case="2" id="kev-case-2-result" role="region" aria-label="功能迭代的模型输出">
+                                    <blockquote>请为作品列表增加按年份筛选，保存选择，并给空结果添加说明。</blockquote>
+                                    <div class="dm-verdict"><span>所选档位</span><strong>中</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>低</span><span class="dm-track" aria-hidden="true"><i style="--fill:24.498%"></i></span><span>24.5%</span></li>
+                                            <li><span>中</span><span class="dm-track" aria-hidden="true"><i style="--fill:40.307%"></i></span><span>40.3%</span></li>
+                                            <li><span>高</span><span class="dm-track" aria-hidden="true"><i style="--fill:29.387%"></i></span><span>29.4%</span></li>
+                                            <li><span>极高</span><span class="dm-track" aria-hidden="true"><i style="--fill:5.808%"></i></span><span>5.8%</span></li>
+                                    </ul>
+                                </div>
+                                <div class="dm-result" data-case="3" id="kev-case-3-result" role="region" aria-label="架构变更的模型输出">
+                                    <blockquote>两个应用共用同一份作品库。请重新设计同步协议，支持离线编辑、并发冲突和旧版本数据迁移。</blockquote>
+                                    <div class="dm-verdict"><span>所选档位</span><strong>高</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>低</span><span class="dm-track" aria-hidden="true"><i style="--fill:11.247%"></i></span><span>11.2%</span></li>
+                                            <li><span>中</span><span class="dm-track" aria-hidden="true"><i style="--fill:18.307%"></i></span><span>18.3%</span></li>
+                                            <li><span>高</span><span class="dm-track" aria-hidden="true"><i style="--fill:50.773%"></i></span><span>50.8%</span></li>
+                                            <li><span>极高</span><span class="dm-track" aria-hidden="true"><i style="--fill:19.674%"></i></span><span>19.7%</span></li>
+                                    </ul>
+                                </div>
+                        </fieldset>
+                        <footer>KyDecision · v0.5b</footer>
+                    </section>
+                    <section class="dm-instrument dm-laya" aria-labelledby="laya-demo-title">
+                        <header><h3 id="laya-demo-title">Laya</h3><span>决定是否接话</span></header>
+                        <fieldset><legend class="visually-hidden">Laya · 选择输入示例</legend>
+                                <input class="visually-hidden" type="radio" name="laya-case" id="laya-case-1" value="1" aria-controls="laya-case-1-result" checked><label for="laya-case-1">直接求助</label>
+                                <input class="visually-hidden" type="radio" name="laya-case" id="laya-case-2" value="2" aria-controls="laya-case-2-result"><label for="laya-case-2">群友闲聊</label>
+                                <input class="visually-hidden" type="radio" name="laya-case" id="laya-case-3" value="3" aria-controls="laya-case-3-result"><label for="laya-case-3">问题已解决</label>
+                                <div class="dm-result" data-case="1" id="laya-case-1-result" role="region" aria-label="直接求助的模型输出">
+                                    <blockquote>@HUB娘，我的展览页面在手机上挤成一列了，可以帮我看看布局吗？</blockquote>
+                                    <div class="dm-verdict"><span>回复决定</span><strong>接话</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>接话</span><span class="dm-track" aria-hidden="true"><i style="--fill:61.290%"></i></span><span>61.3%</span></li>
+                                            <li><span>安静</span><span class="dm-track" aria-hidden="true"><i style="--fill:38.710%"></i></span><span>38.7%</span></li>
+                                    </ul>
+                                        <p class="dm-secondary">垃圾推广概率 <b>5.2%</b></p>
+                                </div>
+                                <div class="dm-result" data-case="2" id="laya-case-2-result" role="region" aria-label="群友闲聊的模型输出">
+                                    <blockquote>今天的展览好看！门口那张蓝色海报我也很喜欢。</blockquote>
+                                    <div class="dm-verdict"><span>回复决定</span><strong>安静</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>接话</span><span class="dm-track" aria-hidden="true"><i style="--fill:12.240%"></i></span><span>12.2%</span></li>
+                                            <li><span>安静</span><span class="dm-track" aria-hidden="true"><i style="--fill:87.760%"></i></span><span>87.8%</span></li>
+                                    </ul>
+                                        <p class="dm-secondary">垃圾推广概率 <b>5.8%</b></p>
+                                </div>
+                                <div class="dm-result" data-case="3" id="laya-case-3-result" role="region" aria-label="问题已解决的模型输出">
+                                    <blockquote>不用帮忙啦，字体已经装好了，感谢大家。</blockquote>
+                                    <div class="dm-verdict"><span>回复决定</span><strong>安静</strong></div>
+                                    <ul class="dm-probs" aria-label="各选项的概率">
+                                            <li><span>接话</span><span class="dm-track" aria-hidden="true"><i style="--fill:17.260%"></i></span><span>17.3%</span></li>
+                                            <li><span>安静</span><span class="dm-track" aria-hidden="true"><i style="--fill:82.740%"></i></span><span>82.7%</span></li>
+                                    </ul>
+                                        <p class="dm-secondary">垃圾推广概率 <b>3.3%</b></p>
+                                </div>
+                        </fieldset>
+                        <footer>Laya · reply-mac-v2</footer>
+                    </section>
+                    </div>
+                </section>
                 <div class="decision-pair">
                     <section class="prose" aria-labelledby="kev-title">
                         <h2 id="kev-title">Kev · 分配推理强度</h2>

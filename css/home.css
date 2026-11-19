@@ -197,6 +197,8 @@ html.ribbon-only .orbit:not(.is-3d) .card--portrait .card-media::after { width: 
 
 .card > a:hover .card-media img { transform: scale(1.05); }
 
+#fuji .card-media { aspect-ratio: 2.03; }
+
 .card--portrait .card-media {
     aspect-ratio: 5 / 8;
     border-radius: 6.2% / 3.875%;

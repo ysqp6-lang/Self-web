@@ -1,7 +1,7 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
 import { createFoilCard } from '../../js/cards/foil-card.js?v=edition-08';
 import { createStudyK } from '../../js/glass/k-foil.js?v=corner';
-import { WORKS, loadWorkTexture } from './works.js?v=edition-08';
+import { WORKS, loadWorkTexture } from './works.js?v=exhibit-covers';
 import { projectCardPointer } from '../../js/cards/card-pointer.js';
 
 const bench=document.querySelector('.bench');

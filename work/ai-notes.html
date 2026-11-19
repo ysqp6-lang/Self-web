@@ -14,7 +14,7 @@
     <meta property="og:title" content="AI 随记 · Kysoul">
     <meta property="og:description" content="用 iPad 实时转写语音，或导入已有录音。AI 随记保留转写原文，识别其中的提问，方便稍后按标记回顾。">
     <meta property="og:url" content="https://kysoul.me/work/ai-notes.html">
-    <meta property="og:image" content="https://kysoul.me/assets/works/ai-notes.webp">
+    <meta property="og:image" content="https://kysoul.me/assets/exhibits/ai-notes.webp">
     <meta property="og:image:width" content="1440">
     <meta property="og:image:height" content="900">
     <meta name="twitter:card" content="summary_large_image">
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="../css/tokens.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/page.css">
+    <link rel="stylesheet" href="../css/product-demo.css">
 </head>
 <body>
     <header class="site-header">
@@ -55,18 +56,50 @@
                 </dl>
             </header>
             <div class="shell">
-                <div class="case-layout">
-                    <figure class="case-figure">
-                        <a href="../assets/works/classroom-interface.webp" aria-label="查看完整界面图">
-                            <img src="../assets/works/classroom-interface.webp" width="1650" height="1203" alt="iPad 课堂演示，左侧标出了关于矩阵的提问和待核对的简答，右侧保留课堂转写。">
-                        </a>
-                        <figcaption>图中是一段数学课记录。左栏显示识别出的提问及简答，右栏保留语音转写原文。</figcaption>
-                    </figure>
+                <section id="demo" class="product-demo notes-demo" data-product="notes" aria-labelledby="notes-demo-title">
+                    <div class="notes-index">
+                        <p class="demo-category">浅色回顾示例</p>
+                        <h2 id="notes-demo-title">纸张与光</h2>
+                        <p class="demo-lede">从一次打样讨论里选一个问题，回到它出现的那一刻。</p>
+                        <nav class="question-list" aria-label="提问时间索引">
+                            <a href="#note-paper"><time datetime="PT12S">00:12</time><span>为什么先用哑粉纸？</span></a>
+                            <a href="#note-light"><time datetime="PT36S">00:36</time><span>打样要在什么光下看？</span></a>
+                            <a href="#note-size"><time datetime="PT1M4S">01:04</time><span>为什么要按原尺寸打样？</span></a>
+                        </nav>
+                    </div>
+                    <div class="notes-paper">
+                        <h3>转写原文</h3>
+                        <ol class="transcript">
+                            <li id="note-paper" tabindex="-1">
+                                <time datetime="PT12S">00:12</time><p>为什么先用哑粉纸？这张照片的阴影很细，我想先避开纸面反光，看看暗部有没有层次。</p>
+                                <div class="note-answer"><strong>示例简答</strong>先减轻纸面反光，检查暗部细节。</div>
+                            </li>
+                            <li id="note-light" tabindex="-1">
+                                <time datetime="PT36S">00:36</time><p>打样要在什么光下看？先在同一盏中性灯下比较两份纸样，再拿到展厅的暖光下复看一次。</p>
+                                <div class="note-answer"><strong>示例简答</strong>先在中性光下比较，再到展厅复核。</div>
+                            </li>
+                            <li id="note-size" tabindex="-1">
+                                <time datetime="PT1M4S">01:04</time><p>为什么要按原尺寸打样？手机放大后总觉得字够大，印到纸上才知道细字和边距是否合适。</p>
+                                <div class="note-answer"><strong>示例简答</strong>用实际印刷尺寸核对小字和边距。</div>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+                <div class="product-story">
                     <div class="work-body prose">
                         <p>用 iPad 实时转写语音，或导入已有录音。AI 随记保留转写原文，识别其中的提问，方便稍后按标记回顾。</p>
                         <p>听到想再看一遍的地方，点一下做个标记。回看时，可以从问题跳回它在原文中的位置，结合前后几句核对 AI 给出的简答。整理好的记录可以导出为 Markdown 或 PDF。</p>
 
                     </div>
+                    <details class="case-original">
+                        <summary>查看完整界面实拍</summary>
+                        <figure class="case-figure">
+                            <a href="../assets/works/classroom-interface.webp" aria-label="查看完整界面图">
+                                <img src="../assets/works/classroom-interface.webp" width="1650" height="1203" alt="iPad 课堂演示，左侧标出了关于矩阵的提问和待核对的简答，右侧保留课堂转写。">
+                            </a>
+                            <figcaption>图中是一段数学课记录。左栏显示识别出的提问及简答，右栏保留语音转写原文。</figcaption>
+                        </figure>
+                    </details>
                 </div>
                 <nav class="work-nav" aria-label="其他作品">
                     <a href="./kyremote.html"><span class="kicker">← 上一件</span><span class="name">KyRemote</span></a>
@@ -91,5 +124,6 @@
         </div>
     </footer>
     <script src="../js/parallax.js" defer></script>
+    <script src="../js/product-demos.js" defer></script>
 </body>
 </html>
