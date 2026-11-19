@@ -1,6 +1,6 @@
 import * as T from '../glass/vendor/three.module.min.js';
 import { glyphOutlines } from '../glass/glyph-cuts.js';
-import { applyFaceFinish } from './face-finishes.js';
+import { applyFaceFinish } from './face-finishes.js?v=flash';
 
 const TAU = Math.PI * 2;
 const library = new Map();
@@ -327,12 +327,13 @@ export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,ed
     plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},edition:{value:id},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
   }});
   const front=frontTexture?new T.MeshBasicMaterial({map:frontTexture}):foil;
-  if(frontTexture && frontFinish) applyFaceFinish(front,frontFinish,aspect,art.plate);
+  const setFoilPointer=frontTexture && frontFinish && applyFaceFinish(front,frontFinish,aspect,art.plate);
   const edge=gildedEdge(front,z);
   const outer=boundaries(aspect),inner=boundaries(aspect,.00046*Math.min(1,aspect));
   const group=new T.Group();
   group.add(new T.Mesh(faceGeometry(inner,1,z),front),new T.Mesh(faceGeometry(inner,-1,z),foil),new T.Mesh(edgeGeometry(inner,outer,z),edge));
   group.userData.frontMaterial=front;
+  if(setFoilPointer) group.userData.setFoilPointer=setFoilPointer;
   let disposed=false;
   if(dies) dies.ready.then(ready=>{
     if(!ready || disposed) return;

@@ -1,6 +1,7 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=face-studies';
+import { createFoilCard } from './cards/foil-card.js?v=flash';
+import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?study=front';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
@@ -20,9 +21,9 @@ export async function mountGallery(current) {
   const images=cards.map(el=>el.querySelector('img'));
   const query=new URLSearchParams(location.search);
   const face=query.get('studyFace');
-  const frontFinish=['satin','orbit','ribbon'].includes(face) ? face : 'plain';
+  const frontFinish=['satin','orbit','ribbon','holo'].includes(face) ? face : 'plain';
   const [kStudy]=await Promise.all([
-    query.get('studyK')==='foil' ? import('./glass/k-foil.js') : null,
+    query.get('studyK')==='foil' ? import('./glass/k-foil.js?v=roll') : null,
     document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())
   ]);
   if(!current()) return;
@@ -70,7 +71,7 @@ export async function mountGallery(current) {
     crop(frontTexture,aspect,img,x/100,y/100);
     const mesh=createFoilCard({aspect,frontTexture,frontFinish,edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
-    return {mesh,el,aspect,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
+    return {mesh,el,aspect,restMatrix:new T.Matrix4(),uv:new T.Vector2(.5,.5),printAmount:0,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
@@ -94,37 +95,42 @@ export async function mountGallery(current) {
   const ctx=document.createElement('canvas').getContext('2d');
 
   let vw,vh,W,headerH,start,arrival,first,beat,end,photoBox,origins,disposed=false,raf=0,last=0,y=scrollY,force=true;
-  const picker=new T.Raycaster(), mouse=new T.Vector2(), hits=[];
+  const picker=new T.Raycaster(), mouse=new T.Vector2(), hitUV=new T.Vector2(), lightUV=new T.Vector2();
   const pointerTarget=new T.Vector3(), rest=new T.Vector3();
-  let pointedWork=null;
+  let pointedWork=null,pointedPrint=null;
 
-  // Back-facing previews do not have live links. Pick the actual rounded solid
-  // so hovering one works without putting a clickable rectangle over the scene.
+  // Back-facing previews have no live links. Pick their rounded footprint
+  // without putting a clickable rectangle over the scene.
   function turnTowardPointer(event){
     if(event.pointerType!=='mouse' || event.buttons || y<=1 || y>end || event.target.closest?.('.site-header,#about,.site-footer')) {
       relaxTilt();return;
     }
     mouse.set(2*event.clientX/vw-1,1-2*event.clientY/vh);
     picker.setFromCamera(mouse,camera);
-    hits.length=0;
-    for(const w of works) {
-      if(w.mesh.visible) picker.intersectObject(w.mesh,true,hits);
+    // Hit-test the resting pose so the card's lift never moves its own hover target.
+    const caption=event.target.closest?.('.card-text')?.closest('.card.in-reach');
+    let work=null,nearest=Infinity;
+    for(const candidate of works) {
+      if(!candidate.mesh.visible) continue;
+      const distance=projectCardPointer(picker.ray,candidate.restMatrix,candidate.aspect,hitUV);
+      if(distance<nearest) {work=candidate;nearest=distance;lightUV.copy(hitUV);}
     }
-    const captionCard=event.target.closest?.('.card-text')?.closest('.card.in-reach');
-    const pickedMesh=hits[0]?.object.parent;
-    const work=works.find(w=>captionCard ? w.el===captionCard : w.mesh===pickedMesh);
+    const paper=work;
+    if(caption && work?.el!==caption) {
+      work=works.find(candidate=>candidate.el===caption);
+      lightUV.set(.5,0);
+    }
     if(!work || !(work.el.classList.contains('in-reach') || work.incoming)) {
       relaxTilt();return;
     }
-    const box=work.el.getBoundingClientRect();
     pointedWork=work;
-    pointerTarget.set(clamp(2*(event.clientX-box.left)/Math.max(1,box.width)-1,-1,1),
-      clamp(2*(event.clientY-box.top)/Math.max(1,box.height)-1,-1,1),1);
+    pointedPrint=work===paper ? work : null;
+    pointerTarget.set(lightUV.x*2-1,1-lightUV.y*2,1);
     wake();
   }
   function relaxTilt(){
     if(!pointedWork) return;
-    pointedWork=null;
+    pointedWork=pointedPrint=null;
     wake();
   }
   function applyCardHover(work,focus){
@@ -327,8 +333,19 @@ export async function mountGallery(current) {
     const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(.77,1,(1+cos)*.5);
     mesh.scale.set(width,width/aspect,width/aspect);
     work.incoming=offset<0 && mesh.position.x>0;
+    mesh.updateMatrix();
+    work.restMatrix.copy(mesh.matrix);
     applyCardHover(work,focus);
     mesh.updateMatrixWorld();
+    if(mesh.userData.setFoilPointer) {
+      // Sample the visible, tilted face for the print, independently of the stable hit area.
+      if(work===pointedPrint) {
+        picker.setFromCamera(mouse,camera);
+        if(Number.isFinite(projectCardPointer(picker.ray,mesh.matrixWorld,aspect,hitUV))) work.uv.copy(hitUV);
+        else work.uv.copy(lightUV);
+      }
+      mesh.userData.setFoilPointer(work.uv.x,work.uv.y,work.printAmount);
+    }
     work.frontMaterial.color.setScalar(lerp(.49,1,focus));
     const facing=V.set(0,0,1).transformDirection(mesh.matrixWorld).dot(target.copy(camera.position).sub(mesh.position).normalize());
     const titleVisibility=ease(.25,.72,facing)*(1-ease(.16,.42,distance));
@@ -391,6 +408,12 @@ export async function mountGallery(current) {
     const gain=1-Math.exp(-dt/.075);
     let settling=false;
     for(const work of works) {
+      if(work.mesh.userData.setFoilPointer) {
+        const targetAmount=work===pointedPrint ? 1 : 0;
+        work.printAmount=lerp(work.printAmount,targetAmount,gain);
+        if(Math.abs(work.printAmount-targetAmount)>.001) settling=true;
+        else work.printAmount=targetAmount;
+      }
       const targetTilt=work===pointedWork ? pointerTarget : rest;
       work.hover.lerp(targetTilt,gain);
       if(work.hover.distanceToSquared(targetTilt)>.000004) settling=true;

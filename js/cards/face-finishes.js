@@ -73,14 +73,93 @@ const ribbon = `
     return printFoil(ink, leaf, coverage);
   }`;
 
-const finishes = new Map([['satin', satin], ['orbit', orbit], ['ribbon', ribbon]]);
+// Optical layers adapted to the 3D print from Lin Xiang’s breakdown:
+// https://codepen.io/linxiang-webcraft/pen/raWeJKy (inspired by https://poke-holo.simey.me/).
+const holo = `
+  uniform vec3 foilPointer;
+
+  vec3 spectrum(float wavelength) {
+    vec3 wave = .5 + .5 * cos(6.283185 * (wavelength + vec3(.015, .705, .375)));
+    vec3 tint = mix(vec3(.22, .21, .30), vec3(1., .96, .99), smoothstep(.14, .92, wave));
+    return mix(tint, vec3(.87, .89, .94), .12);
+  }
+
+  float dieRandom(vec2 cell) {
+    vec3 v = fract(cell.xyx * vec3(.1031, .1030, .0973));
+    v += dot(v, v.yzx + 33.33);
+    return fract((v.x + v.y) * v.z);
+  }
+
+  vec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) {
+    float hoverAmount = foilPointer.z;
+    vec2 pointer = (foilPointer.xy - .5) * hoverAmount;
+    vec2 light = gaze * .66 + pointer * vec2(1.05, .90);
+    float film = dot(p, vec2(.83, -.48));
+    float slide = dot(light, vec2(.77, -.52));
+    // A moving group of spectrum reflections crossed by a second, reversed
+    // diffraction order. Both travel across the die while its cuts stay fixed.
+    float field = film * 1.19 - slide * .78 + .15;
+    float lobe = .5 + .5 * cos(6.283185 * field);
+    float shine = lobe * lobe * lobe;
+    float counterField = dot(p, vec2(1.23, -.84)) + slide * .91 - .29;
+    float comb = .5 + .5 * cos(6.283185 * counterField);
+    float counter = pow(comb, 14.);
+    float wavelength = dot(p, vec2(.40, 1.12)) + slide * .83 + pointer.y * .29;
+    vec3 primary = spectrum(wavelength + .11 * sin(6.283185 * field));
+    vec3 secondary = spectrum(wavelength - .34 - slide * 1.15);
+
+    // The foil die has small irregular kite-shaped facets. Each one flashes
+    // for a particular incidence angle, with antialiasing at thumbnail scale.
+    vec2 plate = mat2(.96, -.28, .28, .96) * p * 26.;
+    float pixel = max(fwidth(plate.x), fwidth(plate.y));
+    vec2 cell = floor(plate);
+    float seed = dieRandom(cell);
+    float cut = dieRandom(cell + vec2(12., 43.));
+    vec2 facet = fract(plate) - .5 - vec2(seed - .5, cut - .5) * .36;
+    facet.x += (.55 - seed) * facet.y;
+    float shape = abs(facet.x) * (1.35 + seed) + abs(facet.y) * (.6 + cut * .55);
+    float boundary = .11 + cut * .25;
+    float stamped = (1. - smoothstep(boundary - pixel * .5, boundary + pixel * .5, shape))
+                    * smoothstep(.16, .59, seed) * (1. - smoothstep(.38, .95, pixel));
+    float glancing = .5 + .5 * cos(6.283185 * (seed + cut * .53 + slide * .95));
+    float flash = stamped * pow(glancing, 5.);
+    float ruling = dot(p, vec2(94., -54.));
+    float resolved = 1. - smoothstep(.30, .71, fwidth(ruling));
+    float etch = .5 + .5 * cos(6.283185 * ruling);
+    float tooth = mix(.8, .49 + .51 * etch, resolved);
+    float ribs = smoothstep(.45, .97, .5 + .5 * cos(6.283185 * film * 16.));
+    ribs = mix(.35, ribs, 1. - smoothstep(.20, .58, fwidth(film) * 16.));
+
+    float subject = smoothstep(.066, .214, length(p));
+    float luma = dot(ink, vec3(.2126, .7152, .0722));
+    float density = subject * (1. - .49 * smoothstep(.16, .86, luma));
+    float strength = .57 + .43 * hoverAmount;
+    vec3 color = printFoil(ink, primary,
+      density * strength * (.006 + (.13 + .34 * ribs) * shine) * tooth);
+    color = printFoil(color, secondary,
+      density * strength * counter * (.069 + .24 * tooth + .13 * ribs));
+    vec3 facetColor = mix(spectrum(wavelength + cut * .68), vec3(.97, .96, .89), .32 + .28 * flash);
+    color = printFoil(color, facetColor,
+      density * (.006 * stamped + strength * flash * (.11 + .88 * max(shine, counter))));
+
+    // A compact specular core and softer shoulder are centred exactly at the
+    // pointer UV, independently of the specimen's rotation and the moving rays.
+    vec2 delta = (paperUV - foilPointer.xy) * vec2(paperAspect, 1.);
+    float d2 = dot(delta, delta);
+    float glare = (.31 * exp(-d2 * 122.) + .11 * exp(-d2 * 20.)) * hoverAmount;
+    return printFoil(color, vec3(.98, .96, .91), density * glare);
+  }`;
+
+const finishes = new Map([['satin', satin], ['orbit', orbit], ['ribbon', ribbon], ['holo', holo]]);
 
 export function applyFaceFinish(material, finish, aspect, plate) {
   const pattern = finishes.get(finish);
   if (!pattern) return;
+  const pointer = finish === 'holo' ? {x: .5, y: .5, z: 0} : null;
   material.customProgramCacheKey = () => 'kysoul-face-' + finish;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paperAspect = {value: aspect};
+    if (pointer) shader.uniforms.foilPointer = {value: pointer};
     if (finish === 'ribbon') shader.uniforms.ribbonDie = {value: plate};
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 paperUV;\nvarying vec3 foilEye;')
@@ -96,4 +175,12 @@ export function applyFaceFinish(material, finish, aspect, plate) {
         vec2 printPosition = (paperUV - .5) * vec2(paperAspect, 1.);
         diffuseColor.rgb = finishPrint(diffuseColor.rgb, printPosition, normalize(foilEye).xy);`);
   };
+  if (pointer) {
+    const unit = (n) => Math.min(1, Math.max(0, n));
+    return (x, y, active = 1) => {
+      pointer.x = unit(x);
+      pointer.y = unit(y);
+      pointer.z = unit(active);
+    };
+  }
 }

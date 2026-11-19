@@ -1,6 +1,7 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import { createFoilCard } from '../../js/cards/foil-card.js?study=front';
-import { createStudyK } from '../../js/glass/k-foil.js';
+import { createFoilCard } from '../../js/cards/foil-card.js?v=flash';
+import { createStudyK } from '../../js/glass/k-foil.js?v=roll';
+import { projectCardPointer } from '../../js/cards/card-pointer.js';
 
 const bench=document.querySelector('.bench');
 const reset=document.querySelector('#reset');
@@ -45,6 +46,7 @@ async function mount() {
   function wake() {
     if(!raf && !cleaned && visible && !document.hidden) raf=requestAnimationFrame(draw);
   }
+  const picker=new T.Raycaster(),uv=new T.Vector2();
   const views=['face','k'].map(name=>{
     const isCard=name==='face',stage=document.querySelector(isCard?'#card-stage':'#k-stage');
     const models=new Map();
@@ -53,6 +55,13 @@ async function mount() {
     const initial=new T.Vector2(isCard?-.095:-.10, isCard?-.225:-.52);
     const pointer=new T.Vector2(),pose=initial.clone(),goal=initial.clone();
     const v={name,stage,scene,group,camera,initial,models,pose,goal,pointer};
+    if(isCard) v.light={ndc:new T.Vector2(),uv:new T.Vector2(.5,.5),active:false,amount:0};
+    function trackLight(event) {
+      if(!v.light) return;
+      const box=stage.getBoundingClientRect();
+      v.light.ndc.set(2*(event.clientX-box.left)/box.width-1,1-2*(event.clientY-box.top)/box.height);
+      v.light.active=true;
+    }
     // A diffuse contact shadow sits behind each specimen on the studio wall.
     const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
       transparent:true,depthWrite:false,
@@ -82,6 +91,7 @@ async function mount() {
       if(event.button!==0 || drag) return;
       stage.setPointerCapture(event.pointerId);
       drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+      trackLight(event);
       // Preserve the hover angle under the pointer when a drag starts.
       goal.add(pointer);pointer.set(0,0);wake();
     },opts);
@@ -94,11 +104,19 @@ async function mount() {
         const r=stage.getBoundingClientRect();
         pointer.set(-((event.clientY-r.top)/r.height-.5)*.34,((event.clientX-r.left)/r.width-.5)*.64);
       } else return;
-      wake();
+      trackLight(event);wake();
     },opts);
-    function release(event) {if(drag?.id===event.pointerId)drag=null;}
+    function release(event) {
+      if(drag?.id!==event.pointerId) return;
+      drag=null;
+      if(v.light && (event.pointerType!=='mouse' || event.type==='pointercancel' || !stage.matches(':hover'))) v.light.active=false;
+      wake();
+    }
     for(const type of ['pointerup','pointercancel','lostpointercapture']) stage.addEventListener(type,release,opts);
-    stage.addEventListener('pointerleave',()=>{pointer.set(0,0);wake();},opts);
+    stage.addEventListener('pointerleave',()=>{
+      if(drag) return;
+      pointer.set(0,0);if(v.light)v.light.active=false;wake();
+    },opts);
     stage.addEventListener('keydown',event=>{
       pointer.set(0,0);
       if(event.key==='Home') goal.copy(initial);
@@ -107,6 +125,7 @@ async function mount() {
       else if(event.key==='ArrowUp')goal.x=Math.max(-1.05,goal.x-.14);
       else if(event.key==='ArrowDown')goal.x=Math.min(1.05,goal.x+.14);
       else return;
+      if(v.light)v.light.active=false;
       event.preventDefault();wake();
     },opts);
     return v;
@@ -136,6 +155,26 @@ async function mount() {
       if(Math.abs(x-v.pose.x)+Math.abs(y-v.pose.y)>.0003) moving=true;
       else v.pose.set(x,y);
       v.group.rotation.set(v.pose.x,v.pose.y,i===0?-.045:.018);
+      const card=v.light && v.models.get('holo');
+      if(card?.visible) {
+        const light=v.light;
+        let strength=0;
+        if(light.active) {
+          v.camera.updateMatrixWorld();
+          card.updateWorldMatrix(true,false);
+          picker.setFromCamera(light.ndc,v.camera);
+          if(Number.isFinite(projectCardPointer(picker.ray,card.matrixWorld,1.6,uv))) {
+            if(light.amount<.001) light.uv.copy(uv);
+            light.uv.lerp(uv,f);
+            strength=1;
+            if(light.uv.distanceToSquared(uv)>.000002) moving=true;
+          }
+        }
+        light.amount+=(strength-light.amount)*f;
+        if(Math.abs(strength-light.amount)>.001) moving=true;
+        else light.amount=strength;
+        card.userData.setFoilPointer(light.uv.x,light.uv.y,light.amount);
+      }
       v.shadow.scale.set((i===0?2.05:1.09)*(.50+.50*Math.abs(Math.cos(v.pose.y))),1.32,1);
       v.shadow.position.set(.065,-.079,-.43);
       v.shadow.rotation.z=v.group.rotation.z;
@@ -148,9 +187,9 @@ async function mount() {
     if(moving)wake();
   }
   reset.hidden=false;
-  hint.textContent='拖动或用方向键倾斜。切换材质可保留当前角度。';
+  hint.textContent='在卡面移动指针看反光。拖动或用方向键转动卡片和 K。';
   reset.addEventListener('click',()=>{
-    for(const v of views){v.goal.copy(v.initial);v.pointer.set(0,0);}wake();
+    for(const v of views){v.goal.copy(v.initial);v.pointer.set(0,0);if(v.light)v.light.active=false;}wake();
   },opts);
   const resize=new ResizeObserver(measure);resize.observe(bench);
   const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}});observer.observe(bench);

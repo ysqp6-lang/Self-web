@@ -4,36 +4,38 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f3ed">
   <title>镭射试样 · Kysoul</title>
-  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css">
+  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css?v=flash">
 </head>
 <body>
 <main>
   <header><a class="wordmark" href="../../" aria-label="Kysoul 首页">Kysoul</a><a class="back-study" href="../cards/">卡背原样 ↗</a></header>
   <div class="heading">
     <h1>镭射试样</h1>
-    <a id="try-home" hidden href="../../?studyFace=satin&amp;studyK=foil#works">在首页试看 <span aria-hidden="true">↗</span></a>
+    <a id="try-home" hidden href="../../?studyFace=holo&amp;studyK=foil#works">在首页试看 <span aria-hidden="true">↗</span></a>
   </div>
   <div class="bench">
     <canvas class="renderer" aria-hidden="true"></canvas>
     <section class="specimen" aria-labelledby="face-heading">
       <h2 id="face-heading"><span>卡面</span>日食加载动画</h2>
       <div class="stage" id="card-stage" role="group" aria-label="作品卡实物，方向键倾斜，Home 复位">
+        <img class="still" data-finish="holo" src="holo.webp" alt="全息闪卡，日食封面上的斜向细纹与彩色箔光">
         <img class="still" data-finish="plain" src="plain.webp" alt="原始日食封面">
         <img class="still" data-finish="satin" src="satin.webp" alt="珠光掠影，日冕旁斜掠的宽幅珠光">
         <img class="still" data-finish="orbit" src="orbit.webp" alt="日冕刻纹，日食周围局部亮起的细密弧线">
         <img class="still" data-finish="ribbon" src="ribbon.webp" alt="扭带烫印，日食旁的局部镭射扭带">
       </div>
       <fieldset class="choices face-choices"><legend>卡面工艺</legend>
-        <label><input type="radio" name="face" value="satin" checked><span class="chip"><img src="satin.webp" alt=""><span><b>A</b> 珠光掠影</span></span></label>
+        <label><input type="radio" name="face" value="satin"><span class="chip"><img src="satin.webp" alt=""><span><b>A</b> 珠光掠影</span></span></label>
         <label><input type="radio" name="face" value="orbit"><span class="chip"><img src="orbit.webp" alt=""><span><b>B</b> 日冕刻纹</span></span></label>
         <label><input type="radio" name="face" value="ribbon"><span class="chip"><img src="ribbon.webp" alt=""><span><b>C</b> 扭带烫印</span></span></label>
+        <label><input type="radio" name="face" value="holo" checked><span class="chip"><img src="holo.webp" alt=""><span><b>D</b> 全息闪卡</span></span></label>
         <label class="control"><input type="radio" name="face" value="plain"><span>原图</span></label>
       </fieldset>
     </section>
     <section class="specimen" aria-labelledby="glyph-heading">
       <h2 id="glyph-heading"><span>字标</span>中央 K</h2>
       <div class="stage" id="k-stage" role="group" aria-label="中央 K 实物，方向键倾斜，Home 复位">
-        <img class="still" data-finish="foil" src="k-foil.webp" alt="镭射 K，笔画上的彩色刻纹与较深的侧壁">
+        <img class="still" data-finish="foil" src="k-foil.webp?v=roll" alt="镭射 K，笔画上的彩色刻纹与较深的侧壁">
         <img class="still" data-finish="black" src="k-black.webp" alt="现有纯黑 K">
       </div>
       <fieldset class="choices k-choices"><legend>字标材质</legend>
@@ -42,7 +44,7 @@
       </fieldset>
     </section>
   </div>
-  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="comparison.webp">并排对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
+  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="flash-study.mp4">动态实拍 ↗</a><a href="comparison.webp?v=flash">并排对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
 </main>
-<script type="module" src="study.js"></script>
+<script type="module" src="study.js?v=flash"></script>
 </body></html>
