@@ -200,13 +200,15 @@ export function applyFaceFinish(material, finish, aspect, dieUniforms, holoStren
   const pattern = finishes.get(finish);
   if (!pattern) return;
   const layered = finish === 'holo-ribbon';
+  // Let more of the printed artwork show through the full-card foil under the corner stamp.
+  const foilStrength = Math.min(1, Math.max(0, holoStrength)) * (layered ? 0.72 : 1);
   const pointer = finish === 'holo' || layered ? {x: .5, y: .5, z: 0} : null;
   material.customProgramCacheKey = () => 'kysoul-face-' + finish;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paperAspect = {value: aspect};
     if (pointer) {
       shader.uniforms.foilPointer = {value: pointer};
-      shader.uniforms.holoStrength = {value: Math.min(1, Math.max(0, holoStrength))};
+      shader.uniforms.holoStrength = {value: foilStrength};
     }
     if (finish === 'ribbon' || layered) Object.assign(shader.uniforms, dieUniforms);
     shader.vertexShader = shader.vertexShader

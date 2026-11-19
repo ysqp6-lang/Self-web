@@ -1,6 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=overprint';
+import { createFoilCard } from './cards/foil-card.js?v=soft-foil';
 import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?v=corner';
 
