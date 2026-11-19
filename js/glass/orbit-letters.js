@@ -27,12 +27,15 @@ export function letterGeometry(loops, depth=.14) {
   return {geometry,center,height:box.max.y-box.min.y};
 }
 
-export function makeLetters(scene, quality) {
-  // Vertex weights keep both caps pure black; only the bevel and cut sides
-  // receive a little neutral light as the letters turn away from the cover.
-  const black = new THREE.MeshBasicMaterial({color:0x000000,vertexColors:true});
-  const kInk=new THREE.ShaderMaterial({
-    uniforms:{reveal:{value:0}},
+export function createKGeometry() {
+  const solid=letterGeometry(glyphOutlines.find(({glyph})=>glyph==='K').loops,.64);
+  smoothExtrusionEdges(solid.geometry);
+  return solid;
+}
+
+export function createKInk(reveal=0) {
+  return new THREE.ShaderMaterial({
+    uniforms:{reveal:{value:reveal}},
     vertexShader:`varying vec3 viewNormal; varying float edge;
       void main(){
         viewNormal=normalMatrix*normal;
@@ -46,11 +49,16 @@ export function makeLetters(scene, quality) {
         gl_FragColor=vec4(vec3(ink),1.);
       }`
   });
+}
+
+export function makeLetters(scene, quality) {
+  // Vertex weights keep both caps pure black; only the bevel and cut sides
+  // receive a little neutral light as the letters turn away from the cover.
+  const black = new THREE.MeshBasicMaterial({color:0x000000,vertexColors:true});
+  const kInk=createKInk();
   const letters=glyphOutlines.map(({glyph,loops})=>{
-    const {geometry,center,height}=letterGeometry(loops,glyph==='K'?.64:.14);
-    if(glyph==='K') {
-      smoothExtrusionEdges(geometry);
-    } else {
+    const {geometry,center,height}=glyph==='K' ? createKGeometry() : letterGeometry(loops);
+    if(glyph!=='K') {
       const normals=geometry.attributes.normal, weights=new Float32Array(normals.count*3);
       for(let i=0;i<normals.count;i++){
         const edge=1-Math.abs(normals.getZ(i));

@@ -1,7 +1,7 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=gilded-paper';
-import { makeLetters } from './glass/orbit-letters.js';
+import { createFoilCard } from './cards/foil-card.js?v=face-studies';
+import { makeLetters } from './glass/orbit-letters.js?study=front';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
 
@@ -18,7 +18,13 @@ export async function mountGallery(current) {
   const panel=root.querySelector('.orbit-scene'), title=stage.querySelector('h1'), header=document.querySelector('.site-header');
   const cards=[...root.querySelectorAll('.card')], photo=stage.querySelector('img');
   const images=cards.map(el=>el.querySelector('img'));
-  await Promise.all([document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())]);
+  const query=new URLSearchParams(location.search);
+  const face=query.get('studyFace');
+  const frontFinish=['satin','orbit','ribbon'].includes(face) ? face : 'plain';
+  const [kStudy]=await Promise.all([
+    query.get('studyK')==='foil' ? import('./glass/k-foil.js') : null,
+    document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())
+  ]);
   if(!current()) return;
 
   const canvas=document.createElement('canvas');canvas.className='gallery-canvas';canvas.setAttribute('aria-hidden','true');
@@ -29,7 +35,12 @@ export async function mountGallery(current) {
   const composer=new GlassRenderer(gl,quality,false);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
-  const {letters,parts,shards,black,kInk}=makeLetters(scene,quality);
+  const {letters,parts,shards,black,kInk:originalK}=makeLetters(scene,quality);
+  const kInk=kStudy ? kStudy.createKFoilMaterial() : originalK;
+  if(kStudy) {
+    letters[0].mesh.material=kInk;
+    originalK.dispose();
+  }
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
@@ -57,7 +68,7 @@ export async function mountGallery(current) {
     const frontTexture=imageTexture(img,mobile?640:1024);
     const [x,y]=getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
     crop(frontTexture,aspect,img,x/100,y/100);
-    const mesh=createFoilCard({aspect,frontTexture,edition:String(i+1),onArtworkReady:wake});
+    const mesh=createFoilCard({aspect,frontTexture,frontFinish,edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
     return {mesh,el,aspect,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });

@@ -1,5 +1,6 @@
 import * as T from '../glass/vendor/three.module.min.js';
 import { glyphOutlines } from '../glass/glyph-cuts.js';
+import { applyFaceFinish } from './face-finishes.js';
 
 const TAU = Math.PI * 2;
 const library = new Map();
@@ -317,7 +318,7 @@ function gildedEdge(front, z) {
   });
 }
 
-export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwork=null,onArtworkReady}={}) {
+export function createFoilCard({aspect=1.6,frontTexture=null,frontFinish=null,edition='01',artwork=null,onArtworkReady}={}) {
   const lease=artwork?null:obtainArtwork(aspect), art=artwork||lease.art;
   const id=Math.min(99,Math.max(0,parseInt(edition,10)||0)),z=.0095;
   const dies=aspect>=1 && id>=2 && id<=7 ? retainDies() : null;
@@ -326,6 +327,7 @@ export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwor
     plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},edition:{value:id},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
   }});
   const front=frontTexture?new T.MeshBasicMaterial({map:frontTexture}):foil;
+  if(frontTexture && frontFinish) applyFaceFinish(front,frontFinish,aspect,art.plate);
   const edge=gildedEdge(front,z);
   const outer=boundaries(aspect),inner=boundaries(aspect,.00046*Math.min(1,aspect));
   const group=new T.Group();

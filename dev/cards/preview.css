@@ -4,7 +4,8 @@
 body{background:var(--stock);color:var(--ink);margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 main{max-width:1700px;margin:auto;padding:0 clamp(18px,4.5vw,80px) 36px}
 header{height:clamp(60px,7.5vw,94px);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
-header span,.reset,.caption{font-size:12px;letter-spacing:.12em}
+.face-study,.reset,.caption{font-size:12px;letter-spacing:.12em}
+.face-study{color:inherit;text-decoration:none}.face-study:hover{text-decoration:underline}
 .wordmark{font:38px/1 Blanquotey,sans-serif;text-decoration:none;color:inherit}
 .heading{padding:clamp(22px,3.2vw,48px) 0 clamp(17px,2.5vw,35px);display:flex;align-items:baseline;gap:22px}
 h1{font-size:clamp(28px,3.3vw,54px);line-height:1.1;letter-spacing:-.07em;font-weight:550;margin:0}
