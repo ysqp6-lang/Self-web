@@ -24,11 +24,7 @@ h2 span,.choices legend{font-weight:450;font-size:12px;letter-spacing:.10em;colo
 .live .stage:active{cursor:grabbing}
 .stage:focus-visible{outline:2px solid #536459;outline-offset:-5px}
 .still{display:none;width:100%;height:100%;object-fit:contain}
-.specimen:has(input[value="holo"]:checked) [data-finish="holo"],
-.specimen:has(input[value="satin"]:checked) [data-finish="satin"],
-.specimen:has(input[value="orbit"]:checked) [data-finish="orbit"],
-.specimen:has(input[value="ribbon"]:checked) [data-finish="ribbon"],
-.specimen:has(input[value="plain"]:checked) [data-finish="plain"],
+.specimen:has(input[value="spectrum"]:checked) [data-finish="spectrum"],
 .specimen:has(input[value="foil"]:checked) [data-finish="foil"],
 .specimen:has(input[value="black"]:checked) [data-finish="black"]{display:block}
 .live .still{visibility:hidden}
@@ -41,13 +37,46 @@ h2 span,.choices legend{font-weight:450;font-size:12px;letter-spacing:.10em;colo
 .choices input:checked+span{border-color:#545b4d;background:#fff9}
 .choices input:focus-visible+span{outline:2px solid #556b56;outline-offset:2px}
 .chip b{font-size:11px;font-weight:550;color:#63705e;margin-right:2px}
-.chip img{width:35px;height:25px;object-fit:cover;transform:scale(1.15)}
+.finish-swatch{width:35px;height:25px;background-size:cover;background-position:center;transform:scale(1.15)}
 .face-choices{flex-wrap:wrap;column-gap:4px}.face-choices .control{margin-left:auto}.choices .control>span{font-size:12px}
 footer{padding:14px 0;align-items:baseline}footer p{margin:0}
 .tools{display:flex;align-items:baseline;gap:16px;white-space:nowrap}
 button{font:inherit;background:none;color:inherit;border:0;padding:5px 0;cursor:pointer;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
-@media(max-width:1280px){.chip img{display:none}.choices{gap:4px}}
+@media(max-width:1280px){.finish-swatch{display:none}.choices{gap:4px}}
 @media(max-width:700px){main{padding-inline:16px}.bench{grid-template-columns:1fr}.specimen+.specimen{border-left:0;border-top:1px solid var(--line)}.stage{height:clamp(175px,54vw,315px)}#k-stage{height:clamp(157px,42vw,260px)}h2{padding-top:11px;font-size:14px}.choices{padding:7px 0 10px;gap:4px}.choices label>span{font-size:12px;padding:7px 8px}.heading{margin:18px 0 14px}header{height:57px}.wordmark{font-size:33px}footer{font-size:12px}}
 @media(max-width:510px){.face-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto}.face-choices .control{grid-column:3;grid-row:1/3}.face-choices label>span{justify-content:flex-start}.tools{gap:8px}footer{flex-wrap:wrap}}
 @media(max-width:360px){.choices label>span{padding-inline:5px}.choices{margin-inline:8px}}
+
+#work-title {font:inherit}
+#work-title:empty::after {content:var(--work-title)}
+.print-still {width:100%;height:100%;background: center / contain no-repeat}
+.live .print-still {visibility:hidden}
+.live .print-only .print-still {visibility:visible}
+.work-shelf {min-width:0;margin:22px 0 0;padding:0 0 18px;border:0;border-bottom:1px solid var(--line)}
+.work-shelf legend {margin:0 0 10px;padding:0;font-weight:540;font-size:14px}
+.prints {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
+.prints label {position:relative;min-width:0;cursor:pointer}
+.prints input {position:absolute;opacity:0;width:1px;height:1px}
+.sample {display:block;border-bottom:2px solid transparent;padding-bottom:6px}
+.sample img {display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#e7e7df}
+.sample-name {display:flex;align-items:baseline;gap:7px;padding:6px 0 0;font-size:clamp(11px,.96vw,15px);line-height:1.3;overflow-wrap:anywhere}
+.sample-name small {font-variant-numeric:tabular-nums;color:#70746b;font-size:10px}
+.prints input:checked+.sample {border-color:var(--ink)}
+.prints input:checked+.sample img {box-shadow:inset 0 0 0 1px #8d9489}
+.prints label:hover .sample img {background:#dddfd6}
+.prints input:focus-visible+.sample {outline:2px solid #556b56;outline-offset:2px}
+@media (max-width:700px){.prints{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.work-shelf{margin-top:16px}.sample-name{gap:4px;font-size:11px}.work-shelf legend{margin-bottom:7px}}
+@media (max-width:420px){.prints{grid-template-columns:repeat(3,minmax(0,1fr))}}
+main:has(#work-eclipse:checked){--work-title:"日食加载动画";--holo:url(prints/eclipse.webp?v=fullfoil);--plain:url(prints/eclipse-plain.webp);--satin:url(prints/eclipse-satin.webp);--orbit:url(prints/eclipse-orbit.webp);--ribbon:url(prints/eclipse-ribbon.webp);}
+main:has(#work-vortex:checked){--work-title:"涡流像素化着色器";--holo:url(prints/vortex.webp?v=fullfoil);--plain:url(prints/vortex-plain.webp);--satin:url(prints/vortex-satin.webp);--orbit:url(prints/vortex-orbit.webp);--ribbon:url(prints/vortex-ribbon.webp);}
+main:has(#work-legacy:checked){--work-title:"2025 版封面";--holo:url(prints/legacy.webp?v=fullfoil);--plain:url(prints/legacy-plain.webp);--satin:url(prints/legacy-satin.webp);--orbit:url(prints/legacy-orbit.webp);--ribbon:url(prints/legacy-ribbon.webp);}
+main:has(#work-fuji:checked){--work-title:"富士山";--holo:url(prints/fuji.webp?v=fullfoil);--plain:url(prints/fuji-plain.webp);--satin:url(prints/fuji-satin.webp);--orbit:url(prints/fuji-orbit.webp);--ribbon:url(prints/fuji-ribbon.webp);}
+main:has(#work-color-studio:checked){--work-title:"KyFold Color Studio";--holo:url(prints/color-studio.webp?v=fullfoil);--plain:url(prints/color-studio-plain.webp);--satin:url(prints/color-studio-satin.webp);--orbit:url(prints/color-studio-orbit.webp);--ribbon:url(prints/color-studio-ribbon.webp);}
+main:has(#work-kyremote:checked){--work-title:"KyRemote";--holo:url(prints/kyremote.webp?v=fullfoil);--plain:url(prints/kyremote-plain.webp);--satin:url(prints/kyremote-satin.webp);--orbit:url(prints/kyremote-orbit.webp);--ribbon:url(prints/kyremote-ribbon.webp);}
+main:has(#work-ai-notes:checked){--work-title:"AI 随记";--holo:url(prints/ai-notes.webp?v=fullfoil);--plain:url(prints/ai-notes-plain.webp);--satin:url(prints/ai-notes-satin.webp);--orbit:url(prints/ai-notes-orbit.webp);--ribbon:url(prints/ai-notes-ribbon.webp);}
+.specimen:has(input[value="holo"]:checked) .print-still{background-image:var(--holo)}
+.specimen:has(input[value="plain"]:checked) .print-still{background-image:var(--plain)}
+.specimen:has(input[value="satin"]:checked) .print-still{background-image:var(--satin)}
+.specimen:has(input[value="orbit"]:checked) .print-still{background-image:var(--orbit)}
+.specimen:has(input[value="ribbon"]:checked) .print-still{background-image:var(--ribbon)}

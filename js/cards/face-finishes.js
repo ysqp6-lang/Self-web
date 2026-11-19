@@ -77,6 +77,7 @@ const ribbon = `
 // https://codepen.io/linxiang-webcraft/pen/raWeJKy (inspired by https://poke-holo.simey.me/).
 const holo = `
   uniform vec3 foilPointer;
+  uniform float holoStrength;
 
   vec3 spectrum(float wavelength) {
     vec3 wave = .5 + .5 * cos(6.283185 * (wavelength + vec3(.015, .705, .375)));
@@ -130,9 +131,9 @@ const holo = `
     float ribs = smoothstep(.45, .97, .5 + .5 * cos(6.283185 * film * 16.));
     ribs = mix(.35, ribs, 1. - smoothstep(.20, .58, fwidth(film) * 16.));
 
-    float subject = smoothstep(.066, .214, length(p));
     float luma = dot(ink, vec3(.2126, .7152, .0722));
-    float density = subject * (1. - .49 * smoothstep(.16, .86, luma));
+    // The continuous foil follows the print through the centre of every crop.
+    float density = 1. - .49 * smoothstep(.16, .86, luma);
     float strength = .57 + .43 * hoverAmount;
     vec3 color = printFoil(ink, primary,
       density * strength * (.006 + (.13 + .34 * ribs) * shine) * tooth);
@@ -147,19 +148,27 @@ const holo = `
     vec2 delta = (paperUV - foilPointer.xy) * vec2(paperAspect, 1.);
     float d2 = dot(delta, delta);
     float glare = (.31 * exp(-d2 * 122.) + .11 * exp(-d2 * 20.)) * hoverAmount;
-    return printFoil(color, vec3(.98, .96, .91), density * glare);
+    vec3 foil = printFoil(color, vec3(.98, .96, .91), density * glare);
+    if (holoStrength >= 1.) return foil;
+    // Blend in approximate perceptual lightness so a dark UI keeps its fine
+    // letter strokes when the lamp crosses them.
+    vec3 mixed = mix(sqrt(ink), sqrt(foil), holoStrength);
+    return mixed * mixed;
   }`;
 
 const finishes = new Map([['satin', satin], ['orbit', orbit], ['ribbon', ribbon], ['holo', holo]]);
 
-export function applyFaceFinish(material, finish, aspect, plate) {
+export function applyFaceFinish(material, finish, aspect, plate, holoStrength = 1) {
   const pattern = finishes.get(finish);
   if (!pattern) return;
   const pointer = finish === 'holo' ? {x: .5, y: .5, z: 0} : null;
   material.customProgramCacheKey = () => 'kysoul-face-' + finish;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paperAspect = {value: aspect};
-    if (pointer) shader.uniforms.foilPointer = {value: pointer};
+    if (pointer) {
+      shader.uniforms.foilPointer = {value: pointer};
+      shader.uniforms.holoStrength = {value: Math.min(1, Math.max(0, holoStrength))};
+    }
     if (finish === 'ribbon') shader.uniforms.ribbonDie = {value: plate};
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 paperUV;\nvarying vec3 foilEye;')

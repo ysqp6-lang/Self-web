@@ -1,13 +1,15 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import { createFoilCard } from '../../js/cards/foil-card.js?v=flash';
-import { createStudyK } from '../../js/glass/k-foil.js?v=roll';
+import { createFoilCard } from '../../js/cards/foil-card.js?v=fullfoil';
+import { createStudyK } from '../../js/glass/k-foil.js?v=swatch';
+import { WORKS, loadWorkTexture } from './works.js';
 import { projectCardPointer } from '../../js/cards/card-pointer.js';
 
 const bench=document.querySelector('.bench');
 const reset=document.querySelector('#reset');
 const home=document.querySelector('#try-home');
 const hint=document.querySelector('#hint');
-const inputs=[...document.querySelectorAll('.choices input')];
+const liveHint='在卡面移动指针看反光。拖动或用方向键转动卡片和 K。';
+const inputs=[...document.querySelectorAll('main input[type=radio]')];
 const params=new URLSearchParams(location.search);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 for(const input of inputs) {
@@ -16,13 +18,19 @@ for(const input of inputs) {
 function selected(name) {
   return inputs.find(input=>input.name===name && input.checked).value;
 }
+function currentWork() {
+  return WORKS.find(work=>work.id===selected('work'));
+}
 function updateHomeLink() {
   const live=bench.classList.contains('live') && !reduced.matches;
-  home.href=live ? '../../?'+new URLSearchParams({studyFace:selected('face'),studyK:selected('k')})+'#works' : '../../#works';
+  const anchor='#'+currentWork().id;
+  home.href=live ? '../../?'+new URLSearchParams({studyFace:selected('face'),studyK:selected('k')})+anchor : '../../'+anchor;
   home.firstChild.textContent=live ? '在首页试看 ' : '浏览作品集 ';
 }
 function reflectChoice() {
-  history.replaceState(null,'',location.pathname+'?'+new URLSearchParams({face:selected('face'),k:selected('k')}));
+  const work=currentWork();
+  document.querySelector('#work-title').value=work.title;
+  history.replaceState(null,'',location.pathname+'?'+new URLSearchParams({work:work.id,face:selected('face'),k:selected('k')}));
   updateHomeLink();
 }
 if(location.protocol!=='file:') {
@@ -33,12 +41,7 @@ if(location.protocol!=='file:') {
 }
 
 async function mount() {
-  const texture=await new T.TextureLoader().loadAsync('../../assets/works/eclipse.jpg');
-  texture.colorSpace=T.SRGBColorSpace;
-  let gl;
-  try {
-    gl=new T.WebGLRenderer({canvas:bench.querySelector('.renderer'),alpha:true,antialias:true});
-  } catch(error) { texture.dispose();throw error; }
+  const gl=new T.WebGLRenderer({canvas:bench.querySelector('.renderer'),alpha:true,antialias:true});
   gl.outputColorSpace=T.SRGBColorSpace;
   gl.setClearColor(0,0);gl.autoClear=false;
   const events=new AbortController(), opts={signal:events.signal};
@@ -47,6 +50,7 @@ async function mount() {
     if(!raf && !cleaned && visible && !document.hidden) raf=requestAnimationFrame(draw);
   }
   const picker=new T.Raycaster(),uv=new T.Vector2();
+  let texture=null,coverRequest=0;
   const views=['face','k'].map(name=>{
     const isCard=name==='face',stage=document.querySelector(isCard?'#card-stage':'#k-stage');
     const models=new Map();
@@ -69,21 +73,53 @@ async function mount() {
       fragmentShader:'varying vec2 p;void main(){vec2 q=abs(2.*p-1.)-vec2(.50,.42);float d=length(max(q,0.))+min(0.,max(q.x,q.y));gl_FragColor=vec4(.04,.05,.04,.19*(1.-smoothstep(-.27,.48,d)));}'
     }));
     scene.add(shadow);v.shadow=shadow;
-    function choose() {
+    function buildCard() {
+      const work=v.work;
+      const next=createFoilCard({
+        aspect:work.aspect, edition:work.edition, frontTexture:texture,
+        frontFinish:selected('face'), holoStrength:work.holoStrength, onArtworkReady:wake
+      });
+      next.scale.set(work.aspect,1,1);
+      if(v.card) {group.remove(v.card);v.card.userData.dispose();}
+      group.add(next);v.card=next;
+      stage.classList.remove('print-only');hint.textContent=liveHint;wake();
+    }
+    function chooseCard() {
+      const work=currentWork();
+      if(work===v.work && texture) {buildCard();return;}
+      if(work===v.work && v.loading) return;
+      // The chosen still covers the stage until the matching texture is ready.
+      // Discard a late download when a faster selection has already superseded it.
+      v.work=work;v.loading=true;
+      const request=++coverRequest;
+      stage.classList.add('print-only');
+      if(v.card) {group.remove(v.card);v.card.userData.dispose();v.card=null;}
+      texture?.dispose();texture=null;
+      if(layout) measure();
+      loadWorkTexture(work,{maxAnisotropy:gl.capabilities.getMaxAnisotropy()}).then(loaded=>{
+        if(cleaned || request!==coverRequest){loaded.dispose();return;}
+        v.loading=false;texture=loaded;buildCard();
+      }).catch(()=>{
+        if(cleaned || request!==coverRequest) return;
+        v.loading=false;
+        hint.textContent='当前作品显示静态实拍，重新选择可再次加载。';
+      });
+    }
+    function chooseK() {
       const finish=selected(name);
       if(!models.has(finish)) {
-        const object=isCard ? createFoilCard({aspect:1.6,edition:'01',frontTexture:texture,frontFinish:finish}) : createStudyK(finish);
-        if(isCard) object.scale.set(1.6,1,1);
-        else {
-          const height=new T.Box3().setFromObject(object).getSize(new T.Vector3()).y;
-          object.scale.multiplyScalar(1/height);
-        }
+        const object=createStudyK(finish);
+        const height=new T.Box3().setFromObject(object).getSize(new T.Vector3()).y;
+        object.scale.multiplyScalar(1/height);
         group.add(object);models.set(finish,object);
       }
       for(const [id,object] of models) object.visible=id===finish;
       wake();
     }
-    for(const input of inputs.filter(input=>input.name===name)) input.addEventListener('change',choose,opts);
+    const choose=isCard ? chooseCard : chooseK;
+    for(const input of inputs.filter(input=>input.name===name || (isCard && input.name==='work'))) {
+      input.addEventListener('change',choose,opts);
+    }
     choose();
     let drag=null;
     stage.tabIndex=0;
@@ -137,7 +173,7 @@ async function mount() {
     layout=views.map(v=>{
       const r=v.stage.getBoundingClientRect(),aspect=r.width/r.height,isCard=v.name==='face';
       v.camera.aspect=aspect;
-      const coverage=Math.max(isCard?1.24:1.33,(isCard?1.88:1.18)/aspect);
+      const coverage=Math.max(isCard?1.24:1.33,(isCard?v.work.aspect*1.175:1.18)/aspect);
       v.camera.position.z=coverage/(2*Math.tan(T.MathUtils.degToRad(15)))+.14;
       v.camera.updateProjectionMatrix();
       return [Math.round(r.left-b.left),Math.round(b.bottom-r.bottom),Math.round(r.width),Math.round(r.height)];
@@ -155,15 +191,15 @@ async function mount() {
       if(Math.abs(x-v.pose.x)+Math.abs(y-v.pose.y)>.0003) moving=true;
       else v.pose.set(x,y);
       v.group.rotation.set(v.pose.x,v.pose.y,i===0?-.045:.018);
-      const card=v.light && v.models.get('holo');
-      if(card?.visible) {
+      const card=v.card;
+      if(card?.userData.setFoilPointer) {
         const light=v.light;
         let strength=0;
         if(light.active) {
           v.camera.updateMatrixWorld();
           card.updateWorldMatrix(true,false);
           picker.setFromCamera(light.ndc,v.camera);
-          if(Number.isFinite(projectCardPointer(picker.ray,card.matrixWorld,1.6,uv))) {
+          if(Number.isFinite(projectCardPointer(picker.ray,card.matrixWorld,v.work.aspect,uv))) {
             if(light.amount<.001) light.uv.copy(uv);
             light.uv.lerp(uv,f);
             strength=1;
@@ -175,7 +211,8 @@ async function mount() {
         else light.amount=strength;
         card.userData.setFoilPointer(light.uv.x,light.uv.y,light.amount);
       }
-      v.shadow.scale.set((i===0?2.05:1.09)*(.50+.50*Math.abs(Math.cos(v.pose.y))),1.32,1);
+      v.shadow.visible=i!==0 || !!v.card;
+      v.shadow.scale.set((i===0?v.work.aspect*1.28125:1.09)*(.50+.50*Math.abs(Math.cos(v.pose.y))),1.32,1);
       v.shadow.position.set(.065,-.079,-.43);
       v.shadow.rotation.z=v.group.rotation.z;
       gl.setScissor(...layout[i]);gl.setViewport(...layout[i]);
@@ -187,7 +224,7 @@ async function mount() {
     if(moving)wake();
   }
   reset.hidden=false;
-  hint.textContent='在卡面移动指针看反光。拖动或用方向键转动卡片和 K。';
+  hint.textContent=liveHint;
   reset.addEventListener('click',()=>{
     for(const v of views){v.goal.copy(v.initial);v.pointer.set(0,0);if(v.light)v.light.active=false;}wake();
   },opts);
@@ -199,9 +236,10 @@ async function mount() {
     cleaned=true;events.abort();resize.disconnect();observer.disconnect();cancelAnimationFrame(raf);
     for(const v of views){
       v.stage.removeAttribute('tabindex');v.shadow.geometry.dispose();v.shadow.material.dispose();
+      if(v.card)v.card.userData.dispose();
       for(const object of v.models.values()) object.userData.dispose();
     }
-    texture.dispose();gl.dispose();bench.classList.remove('live');updateHomeLink();
+    texture?.dispose();gl.dispose();bench.classList.remove('live');updateHomeLink();
     reset.hidden=true;hint.textContent='选择材质，比较同角度实拍。';
   }
   gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();},opts);

@@ -92,7 +92,7 @@
             <h2 id="works-title" class="visually-hidden">作品</h2>
             <div class="orbit-scene">
                 <ol class="orbit-list shell">
-                    <li class="card">
+                    <li class="card" id="eclipse">
                         <a href="./work/eclipse.html">
                             <div class="card-media">
                                 <img src="./assets/works/eclipse.jpg" width="1600" height="1000" decoding="async" alt="日食动画食甚时的一帧：深色天空中央，月球遮住太阳，只露出一圈日冕。">
@@ -106,7 +106,7 @@
                             </div>
                         </a>
                     </li>
-                    <li class="card">
+                    <li class="card" id="vortex">
                         <a href="./work/vortex.html">
                             <div class="card-media">
                                 <img src="./assets/works/vortex.jpg" width="1016" height="635" decoding="async" alt="涡流着色器的画面：巨大的 Kysoul 字样压在富士山照片上方。">
@@ -120,7 +120,7 @@
                             </div>
                         </a>
                     </li>
-                    <li class="card">
+                    <li class="card" id="legacy">
                         <a href="./legacy/index.html">
                             <div class="card-media">
                                 <img src="./assets/works/legacy.jpg" width="1600" height="1000" decoding="async" alt="2025 版封面打开时的第一帧：一片蓝色天空，中央是一颗太阳。">
@@ -134,7 +134,7 @@
                             </div>
                         </a>
                     </li>
-                    <li class="card" data-frame-aspect="2.03">
+                    <li class="card" data-frame-aspect="2.03" id="fuji">
                         <a href="./work/fuji.html">
                             <div class="card-media">
                                 <img src="./assets/photos/fujim-960.jpg" width="960" height="329" decoding="async" alt="富士山全景：山体在侧光下呈现冷暖交界的层次。">
@@ -162,7 +162,7 @@
                             </div>
                         </a>
                     </li>
-                    <li class="card card--portrait" id="kyremote" data-frame-aspect="0.625">
+                    <li class="card card--portrait" id="kyremote" data-frame-aspect="0.625" data-foil-strength="0.68">
                         <a href="./work/kyremote.html">
                             <div class="card-media">
                                 <img src="./assets/works/kyremote-interface.webp" width="760" height="1303" decoding="async" alt="KyRemote 手机端会话实拍，显示一段回复、代码块和底部输入栏。">
@@ -176,7 +176,7 @@
                             </div>
                         </a>
                     </li>
-                    <li class="card" id="ai-notes">
+                    <li class="card" id="ai-notes" data-foil-strength="0.55">
                         <span id="xiaoguo-classroom" aria-hidden="true"></span>
                         <a href="./work/ai-notes.html">
                             <div class="card-media">
@@ -244,6 +244,6 @@
 
     <script src="./js/parallax.js" defer></script>
     <script src="./js/home.js?v=black" defer></script>
-    <script src="./js/orbit.js?v=flash" defer></script>
+    <script src="./js/orbit.js?v=fullfoil" defer></script>
 </body>
 </html>

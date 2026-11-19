@@ -1,6 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=flash';
+import { createFoilCard } from './cards/foil-card.js?v=fullfoil';
 import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?study=front';
 
@@ -22,8 +22,9 @@ export async function mountGallery(current) {
   const query=new URLSearchParams(location.search);
   const face=query.get('studyFace');
   const frontFinish=['satin','orbit','ribbon','holo'].includes(face) ? face : 'plain';
+  const kFinish=query.get('studyK');
   const [kStudy]=await Promise.all([
-    query.get('studyK')==='foil' ? import('./glass/k-foil.js?v=roll') : null,
+    ['foil','spectrum'].includes(kFinish) ? import('./glass/k-foil.js?v=swatch') : null,
     document.fonts.load('100px Blanquotey'),photo.decode(),...images.map(img=>img.decode())
   ]);
   if(!current()) return;
@@ -37,9 +38,15 @@ export async function mountGallery(current) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
   const {letters,parts,shards,black,kInk:originalK}=makeLetters(scene,quality);
-  const kInk=kStudy ? kStudy.createKFoilMaterial() : originalK;
+  const kInk=kStudy ? kStudy.createKFoilMaterial(kFinish) : originalK;
   if(kStudy) {
-    letters[0].mesh.material=kInk;
+    const glyph=letters[0].mesh;
+    if(kFinish==='spectrum') {
+      const originalGeometry=glyph.geometry;
+      glyph.geometry=kStudy.createSatinKGeometry();
+      originalGeometry.dispose();
+    }
+    glyph.material=kInk;
     originalK.dispose();
   }
   const sideColor=colour(0x242424);
@@ -69,7 +76,7 @@ export async function mountGallery(current) {
     const frontTexture=imageTexture(img,mobile?640:1024);
     const [x,y]=getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
     crop(frontTexture,aspect,img,x/100,y/100);
-    const mesh=createFoilCard({aspect,frontTexture,frontFinish,edition:String(i+1),onArtworkReady:wake});
+    const mesh=createFoilCard({aspect,frontTexture,frontFinish,holoStrength:Number(el.dataset.foilStrength ?? 1),edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
     return {mesh,el,aspect,restMatrix:new T.Matrix4(),uv:new T.Vector2(.5,.5),printAmount:0,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });

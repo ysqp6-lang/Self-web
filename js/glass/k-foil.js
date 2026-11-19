@@ -1,5 +1,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { createKGeometry, createKInk } from './orbit-letters.js?study=front';
+import { createSatinKMaterial } from './k-satin.js';
+import { createSatinKGeometry } from './k-chamfer.js';
+export { createSatinKGeometry };
 
 const vertexShader = `
   varying vec3 local, surface, viewRay;
@@ -90,7 +93,9 @@ const fragmentShader = `
   }`;
 
 // Made for the unscaled homepage K in local space (+Z front, +Y up).
-export function createKFoilMaterial() {
+export function createKFoilMaterial(finish = 'foil') {
+  if (finish === 'spectrum') return createSatinKMaterial();
+  if (finish === 'black') return createKInk(1);
   return new THREE.ShaderMaterial({
     uniforms: {reveal: {value: 1}},
     vertexShader,
@@ -100,8 +105,8 @@ export function createKFoilMaterial() {
 
 // The centered solid measures about 1.09 × 1.92 × .678, including the bevel.
 export function createStudyK(finish = 'foil') {
-  const {geometry} = createKGeometry();
-  const material = finish === 'black' ? createKInk(1) : createKFoilMaterial();
+  const geometry = finish === 'spectrum' ? createSatinKGeometry() : createKGeometry().geometry;
+  const material = createKFoilMaterial(finish);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.dispose = () => {
     geometry.dispose();
