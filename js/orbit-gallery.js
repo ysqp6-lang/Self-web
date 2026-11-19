@@ -1,6 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=ribbon';
+import { createFoilCard } from './cards/foil-card.js?v=gilded-paper';
 import { makeLetters } from './glass/orbit-letters.js';
 
 import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
@@ -9,6 +9,7 @@ const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
 
 const eye = 12;
+const wallDepth = -10.2;
 const height = 2*eye*Math.tan(34*Math.PI/360);
 const colour = hex => new T.Color(hex);
 
@@ -58,7 +59,7 @@ export async function mountGallery(current) {
     crop(frontTexture,aspect,img,x/100,y/100);
     const mesh=createFoilCard({aspect,frontTexture,edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
-    return {mesh,el,aspect,frontMaterial:mesh.userData.frontMaterial};
+    return {mesh,el,aspect,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
@@ -82,29 +83,48 @@ export async function mountGallery(current) {
   const ctx=document.createElement('canvas').getContext('2d');
 
   let vw,vh,W,headerH,start,arrival,first,beat,end,photoBox,origins,disposed=false,raf=0,last=0,y=scrollY,force=true;
-  const tilt=new T.Vector2(),pointerTarget=new T.Vector2();
+  const picker=new T.Raycaster(), mouse=new T.Vector2(), hits=[];
+  const pointerTarget=new T.Vector3(), rest=new T.Vector3();
   let pointedWork=null;
 
-  function turnTowardPointer(work,event){
-    if(event.pointerType!=='mouse' || !work.el.classList.contains('in-reach')) return;
-    const box=work.el.querySelector('a').getBoundingClientRect();
-    if(!box.width || !box.height) return;
-    if(pointedWork!==work) tilt.set(0,0);
+  // Back-facing previews do not have live links. Pick the actual rounded solid
+  // so hovering one works without putting a clickable rectangle over the scene.
+  function turnTowardPointer(event){
+    if(event.pointerType!=='mouse' || event.buttons || y<=1 || y>end || event.target.closest?.('.site-header,#about,.site-footer')) {
+      relaxTilt();return;
+    }
+    mouse.set(2*event.clientX/vw-1,1-2*event.clientY/vh);
+    picker.setFromCamera(mouse,camera);
+    hits.length=0;
+    for(const w of works) {
+      if(w.mesh.visible) picker.intersectObject(w.mesh,true,hits);
+    }
+    const captionCard=event.target.closest?.('.card-text')?.closest('.card.in-reach');
+    const pickedMesh=hits[0]?.object.parent;
+    const work=works.find(w=>captionCard ? w.el===captionCard : w.mesh===pickedMesh);
+    if(!work || !(work.el.classList.contains('in-reach') || work.incoming)) {
+      relaxTilt();return;
+    }
+    const box=work.el.getBoundingClientRect();
     pointedWork=work;
-    pointerTarget.set(clamp(2*(event.clientX-box.left)/box.width-1,-1,1),
-      clamp(2*(event.clientY-box.top)/box.height-1,-1,1));
+    pointerTarget.set(clamp(2*(event.clientX-box.left)/Math.max(1,box.width)-1,-1,1),
+      clamp(2*(event.clientY-box.top)/Math.max(1,box.height)-1,-1,1),1);
     wake();
   }
   function relaxTilt(){
     if(!pointedWork) return;
-    pointerTarget.set(0,0);
+    pointedWork=null;
     wake();
   }
   function applyCardHover(work,focus){
-    if(work!==pointedWork) return;
-    work.mesh.rotation.x-=tilt.y*focus*.10;
-    work.mesh.rotation.y+=tilt.x*focus*.15;
-    work.mesh.position.z+=Math.min(1,tilt.length())*focus*.055;
+    const {mesh,hover}=work;
+    if(!hover.z) return;
+    const loose=1-focus;
+    mesh.rotation.x-=hover.y*(.10+.10*loose);
+    mesh.rotation.y+=hover.x*(.15+.11*loose);
+    mesh.rotation.z-=hover.x*.055*loose;
+    mesh.position.y+=hover.z*(.025+.066*loose);
+    mesh.position.z+=hover.z*(.055+.095*loose);
   }
   const offs=[];
   function listen(obj,type,fn,opts){obj.addEventListener(type,fn,opts);offs.push(()=>obj.removeEventListener(type,fn,opts));}
@@ -149,7 +169,9 @@ export async function mountGallery(current) {
     origins=measureWord();force=true;wake();
   }
   function positionPhoto(scroll){
-    const r=photoBox,z=-2.2;
+    // Mount the cover print against the studio wall, behind both glass rails
+    // and the incoming cards. Reproject its DOM rectangle at that depth.
+    const r=photoBox,z=wallDepth+.5;
     heroPhoto.visible=r.y+r.h-scroll>0 && scroll>1 && r.y-scroll<vh;
     if(!heroPhoto.visible)return;
     heroPhoto.position.set(worldX(r.x+r.w/2,z),worldY(r.y+r.h/2-scroll,z),z);
@@ -268,18 +290,32 @@ export async function mountGallery(current) {
     const frontWeight=((1+cos)*.5)**2;
     const centerY=worldY(axis,0);
     const stationX=worldX(vw*(upper?.462:.540),2.1);
+    // A falling sheet slips sideways as its leading edge tips and recovers.
+    // Phase belongs to scroll distance, so reversing retraces the same fall.
+    const glide=ease(.15,.82,-offset);
+    const fall=clamp((offset+1.24)/1.09,0,1);
+    const phase=fall*7.9+.44*Math.sin(fall*4.7)+.24*Math.sin(i*1.41);
+    const bank=Math.sin(phase);
+    const lift=Math.sin(phase-.72);
+    // Keep the outward arc visible on tall screens as the card unfolds.
+    const inset=clamp((.90-vw/vh)/.45,0,1)*ease(.12,.42,-offset)*Math.max(0,-sin);
     mesh.position.set(
-      pitchX*step+pitchY*sweep+stationX*frontWeight,
-      centerY+pitchY*step-pitchX*sweep+(worldY(stationY,2.1)-centerY)*frontWeight,
-      z
+      pitchX*step+pitchY*sweep+stationX*frontWeight+W*(.017*glide*bank-.095*inset),
+      centerY+pitchY*step-pitchX*sweep+(worldY(stationY,2.1)-centerY)*frontWeight+height*.025*glide*lift,
+      z+.075*glide*bank
     );
 
     // Incoming backs bank into view, then open to the image. The departing
     // card turns on its other edge. Only the docked card is square to camera.
     const yaw=step<0 ? -2.52*Math.tanh(step*4.1) : -1.51*Math.tanh(step*5.4)-.16*Math.sin(Math.PI*Math.min(1,step));
-    mesh.rotation.set(.23*sin+.085*(1-cos),yaw,-.15*sin-.13*Math.tanh(step*2));
+    mesh.rotation.set(
+      .23*sin+.085*(1-cos)+glide*(.73+.19*lift),
+      yaw+.14*glide*bank,
+      -.15*sin-.13*Math.tanh(step*2)+glide*(.09+.23*bank)
+    );
     const width=photoHeight/vh*height*aspect*atDepth(2.1)*lerp(.77,1,(1+cos)*.5);
     mesh.scale.set(width,width/aspect,width/aspect);
+    work.incoming=offset<0 && mesh.position.x>0;
     applyCardHover(work,focus);
     mesh.updateMatrixWorld();
     work.frontMaterial.color.setScalar(lerp(.49,1,focus));
@@ -321,7 +357,7 @@ export async function mountGallery(current) {
     if(scroll<=1 || scroll>end+2)return;
     positionPhoto(scroll);
     // Put the studio wall exactly below the original cover caption as it scrolls up.
-    const z=-10.2, boundary=Math.max(0,start-scroll);
+    const z=wallDepth, boundary=Math.max(0,start-scroll);
     backdrop.visible=boundary<vh;
     backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
     backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
@@ -341,11 +377,13 @@ export async function mountGallery(current) {
     const dest=scrollY,dt=Math.min(.06,Math.max(.008,(now-last)/1000));last=now;
     if(force || Math.abs(y-dest)<.3)y=dest;
     else y=lerp(y,dest,1-Math.exp(-dt/.048));
-    tilt.lerp(pointerTarget,1-Math.exp(-dt/.065));
-    const settling=tilt.distanceToSquared(pointerTarget)>.000004;
-    if(!settling) {
-      tilt.copy(pointerTarget);
-      if(tilt.lengthSq()===0) pointedWork=null;
+    const gain=1-Math.exp(-dt/.075);
+    let settling=false;
+    for(const work of works) {
+      const targetTilt=work===pointedWork ? pointerTarget : rest;
+      work.hover.lerp(targetTilt,gain);
+      if(work.hover.distanceToSquared(targetTilt)>.000004) settling=true;
+      else work.hover.copy(targetTilt);
     }
     force=false;frame(y);
     if(y!==dest || settling)wake();
@@ -380,12 +418,10 @@ export async function mountGallery(current) {
     cards.forEach((el,i)=>listen(el.querySelector('a'),'focus',()=>{
       if(Math.abs(scrollY-(first+i*beat))>.27*beat)scrollTo({top:first+i*beat,behavior:'instant'});
     }));
-    if(matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      for(const w of works){
-        const link=w.el.querySelector('a');
-        listen(link,'pointermove',e=>turnTowardPointer(w,e),{passive:true});
-        listen(link,'pointerleave',relaxTilt);
-      }
+    if(matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) {
+      listen(document,'pointermove',turnTowardPointer,{passive:true});
+      listen(document.documentElement,'pointerleave',relaxTilt);
+      listen(window,'blur',relaxTilt);
     }
     listen(window,'scroll',()=>{relaxTilt();wake();},{passive:true});listen(window,'resize',measure);
     listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});

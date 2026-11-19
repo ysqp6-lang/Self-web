@@ -236,16 +236,85 @@ function faceGeometry(ring,sign,z) {
   g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g;
 }
-function edgeGeometry(inner,outer,z) {
-  const pos=[],rgb=[],ids=[];
-  for(const [ring,depth,tone] of [[inner,-z,.13],[outer,-z*.68,.48],[outer,-z*.41,.20],[outer,z*.46,.22],[outer,z*.68,.55],[inner,z,.18]]){
-    for(const [x,y] of ring){pos.push(x,y,depth);rgb.push(tone*.87,tone,tone*.98);}
+function edgeGeometry(inner, outer, z) {
+  const positions = [], uvs = [], indices = [];
+  const rings = [[inner, -1], [outer, -.74], [outer, .74], [inner, 1]];
+  for (const [outline, depth] of rings) {
+    for (const [x, y] of outline) {
+      positions.push(x, y, z * depth);
+      uvs.push(.5 + x, .5 + y);
+    }
   }
-  const n=inner.length;
-  for(let k=0;k<5;k++)for(let i=0;i<n;i++){
-    const a=k*n+i,b=k*n+(i+1)%n;ids.push(a,b,b+n,a,b+n,a+n);
+  const count = inner.length;
+  for (let k = 0; k < rings.length - 1; k++) {
+    for (let i = 0; i < count; i++) {
+      const a = k * count + i, b = k * count + (i + 1) % count;
+      indices.push(a, b, b + count, a, b + count, a + count);
+    }
   }
-  const g=new T.BufferGeometry();g.setIndex(ids);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();return g;
+  const geometry = new T.BufferGeometry();
+  geometry.setIndex(indices);
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// The stamped edge catches a warm softbox as the card turns. The tiny bevel
+// facing the viewer picks up the adjoining photographic ink at reading angles.
+function gildedEdge(front, z) {
+  const map = front.map;
+  return new T.ShaderMaterial({
+    defines: map ? { PHOTO_EDGE: 1 } : {},
+    uniforms: {
+      photo: { value: map || null },
+      crop: { value: map?.matrix || new T.Matrix3() },
+      inkTint: { value: front.color || new T.Color(1, 1, 1) },
+      halfDepth: { value: z }
+    },
+    vertexShader: `
+      uniform mat3 crop;
+      uniform float halfDepth;
+      varying vec3 local, eye, wallNormal, capNormal;
+      varying vec2 coverUV;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.);
+        local = vec3(position.xy, position.z / halfDepth);
+        eye = -mv.xyz;
+        wallNormal = normalize(normalMatrix * normal);
+        capNormal = normalize(normalMatrix * vec3(0., 0., 1.));
+        coverUV = (crop * vec3(uv, 1.)).xy;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform sampler2D photo;
+      uniform vec3 inkTint;
+      varying vec3 local, eye, wallNormal, capNormal;
+      varying vec2 coverUV;
+      void main() {
+        vec3 view = normalize(eye);
+        vec3 reflected = reflect(-view, normalize(wallNormal));
+        float facing = dot(view, normalize(capNormal));
+        float reveal = smoothstep(.065, .64, 1. - facing * facing);
+        vec3 ink = vec3(.012, .022, .023);
+        #ifdef PHOTO_EDGE
+          if (facing > 0.) ink = texture2D(photo, coverUV).rgb * inkTint;
+        #endif
+        float light = dot(reflected, normalize(vec3(-.42, .54, .73)));
+        float roll = .5 + .5 * sin(3. * light + local.z * .42 + .7);
+        vec3 gold = mix(vec3(.59, .36, .13), vec3(.98, .81, .48), .16 + .71 * roll);
+        float along = .84 * local.y + .55 * local.x;
+        float phase = along + dot(reflected, vec3(.47, -.31, .34)) + local.z * .07;
+        float flash = pow(.5 + .5 * cos(6.28318 * phase), 5.);
+        vec3 spectrum = .61 + .35 * cos(6.28318 * (phase + along * .62 + vec3(.07, .40, .67)));
+        gold = mix(gold, spectrum, flash * .77);
+        float shoulder = smoothstep(.72, .98, abs(local.z));
+        gold += vec3(.12, .094, .052) * shoulder * (.32 + .68 * roll);
+        gl_FragColor = vec4(mix(ink, pow(gold, vec3(2.2)), reveal), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
 }
 
 export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwork=null,onArtworkReady}={}) {
@@ -257,8 +326,8 @@ export function createFoilCard({aspect=1.6,frontTexture=null,edition='01',artwor
     plate:{value:art.plate},numbers:{value:art.numbers},aspect:{value:aspect},edition:{value:id},digits:{value:new T.Vector2(Math.floor(id/10),id%10)}
   }});
   const front=frontTexture?new T.MeshBasicMaterial({map:frontTexture}):foil;
-  const edge=new T.MeshBasicMaterial({vertexColors:true});
-  const outer=boundaries(aspect),inner=boundaries(aspect,.0028*Math.min(1,aspect));
+  const edge=gildedEdge(front,z);
+  const outer=boundaries(aspect),inner=boundaries(aspect,.00046*Math.min(1,aspect));
   const group=new T.Group();
   group.add(new T.Mesh(faceGeometry(inner,1,z),front),new T.Mesh(faceGeometry(inner,-1,z),foil),new T.Mesh(edgeGeometry(inner,outer,z),edge));
   group.userData.frontMaterial=front;

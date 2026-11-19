@@ -1,5 +1,5 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import {createFoilCard} from '../../js/cards/foil-card.js?v=ribbon';
+import {createFoilCard} from '../../js/cards/foil-card.js?v=gilded-paper';
 
 const sheet=document.querySelector('.sheet'),canvas=sheet.querySelector('canvas');
 const reset=document.querySelector('#reset'), hint=document.querySelector('#instructions');

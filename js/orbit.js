@@ -7,7 +7,7 @@
     release?.(); release = null;
     if (motion.matches || location.protocol === 'file:') return;
     try {
-      const { mountGallery } = await import('./orbit-gallery.js?v=ribbon');
+      const { mountGallery } = await import('./orbit-gallery.js?v=gilded-paper');
       if (id !== generation) return;
       const dispose = await mountGallery(() => id === generation);
       if (id === generation) release = dispose; else dispose?.();
