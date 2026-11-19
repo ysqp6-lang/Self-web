@@ -1,4 +1,5 @@
 import { ArtGlass } from './glass.js';
+import { attachOffcut } from './pane-contact.js';
 import { paneProfiles } from './fracture-profile.js';
 
 // Two tilted ellipses enclose the work carousel in depth. The nearest point
@@ -36,7 +37,8 @@ export function createGlassOrbits(quality, mobile) {
         roughness:.045, bevel:pane.profile ? .005 : (pane.type==='optical' ? .09 : .035),
         opacity:pane.type==='optical'?.90:.83
       });
-      pieces.push({mesh,rail,pane});
+      const contact = pane.profile===paneProfiles.lance ? attachOffcut(mesh,mobile) : null;
+      pieces.push({mesh,rail,pane,contact});
     }
   }
   return pieces;
@@ -44,7 +46,7 @@ export function createGlassOrbits(quality, mobile) {
 
 export function poseGlassOrbits(pieces, clock, entry, view) {
   const {width,height,mobile,worldX,worldY,header}=view;
-  for(const {mesh,rail,pane} of pieces) {
+  for(const {mesh,rail,pane,contact} of pieces) {
     const angle=rail.speed*clock+pane.phase+.42;
     const sin=Math.sin(angle),cos=Math.cos(angle);
     const depth=rail.depth+rail.pitch*(.78*cos+.42*sin);
@@ -56,5 +58,6 @@ export function poseGlassOrbits(pieces, clock, entry, view) {
     mesh.rotation.set(.10+.19*cos,.18+.48*sin+.10*Math.sin(angle+pane.phase),pane.roll+.19*cos);
     const scale=rail.front?.70:1.0;
     mesh.scale.setScalar(scale*(mobile?.49:1));
+    if(contact) contact(clock);
   }
 }

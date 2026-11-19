@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { ArtGlass } from './glass.js';
 import { smoothExtrusionEdges } from './extrusion-normals.js';
+import { fitShardCollider } from './shard-contacts.js';
 import { fractureSolid } from './fracture-solid.js';
 import { glyphCuts, glyphOutlines } from './glyph-cuts.js';
 
@@ -81,6 +82,7 @@ export function makeLetters(scene, quality, finishedK) {
     const id=parts.length;
     const geo=fractureSolid(shape(loops),glyphOutlines[li].loops,.14);
     const pos=geo.attributes.position, normal=geo.attributes.normal;
+    const firstVertex=data.position.length;
     const span=bounds(loops[0]).getSize(new THREE.Vector2());
     const slopeX=.042*Math.cos(id*2.1)/span.x, slopeY=.039*Math.sin(id*1.2)/span.y;
     const n=new THREE.Vector3();
@@ -92,7 +94,8 @@ export function makeLetters(scene, quality, finishedK) {
       data.position.push(dx,dy,z-.07+delta*front); data.normal.push(n.x,n.y,n.z);
       data.piece.push(id); data.chip.push(geo.attributes.chip.getX(j));
     }
-    parts.push({letter:li, local:new THREE.Vector3(center.x-letter.center.x,center.y-letter.center.y,0),
+    parts.push({letter:li, collider:fitShardCollider(loops[0],center,data.position,firstVertex),
+      local:new THREE.Vector3(center.x-letter.center.x,center.y-letter.center.y,0),
       matrix:new THREE.Matrix4(),radius:Math.hypot(span.x/2+.01,span.y/2+.01,.12), radial:id*2.39996+.21, id});
     geo.dispose();
   }

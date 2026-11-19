@@ -2,9 +2,10 @@ import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
 import { createFoilCard } from './cards/foil-card.js?v=edition08';
 import { projectCardPointer } from './cards/card-pointer.js';
-import { makeLetters } from './glass/orbit-letters.js?v=corner';
+import { makeLetters } from './glass/orbit-letters.js?v=guided-glass';
+import { createShardContacts } from './glass/shard-contacts.js';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=guided-glass';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -45,6 +46,10 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,55);
   camera.position.z=eye;camera.updateMatrixWorld();
   const {letters,parts,shards,black,kInk}=makeLetters(scene,quality,kStudy?.createStudyK(kFinish));
+  const liveLetters=letters.map(letter=>letter.mesh);
+  const guideLetters=letters.map(()=>new T.Object3D());
+  const pieceMatrices=shards.material.uniforms.uPiecePose.value;
+  const contacts=createShardContacts(parts,sampleGuides);
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
@@ -186,7 +191,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     photoBox={x:r.left,y:r.top+scrollY,w:r.width,h:r.height};
     const pos=getComputedStyle(photo).objectPosition.split(' ').map(parseFloat);
     crop(heroPhoto.material.map,r.width/r.height,photo,pos[0]/100,pos[1]/100);
-    origins=measureWord();force=true;wake();
+    origins=measureWord();
+    contacts.reset({start:.24*arrival,end,viewportHeight:vh});
+    force=true;wake();
   }
   function positionPhoto(scroll){
     // Mount the cover print against the studio wall, behind both glass rails
@@ -197,21 +204,22 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     heroPhoto.position.set(worldX(r.x+r.w/2,z),worldY(r.y+r.h/2-scroll,z),z);
     heroPhoto.scale.set(r.w/vw*W*atDepth(z),r.h/vh*height*atDepth(z),1);
   }
-  function positionLetters(scroll,travel,reading) {
+  const letterPhases=[0,-1.34,1.36,2.44,.09,3.59];
+  const letterTiers=[0,-.15,-.215,.037,.15,.245];
+  const letterHeights=[0,.15,.119,.142,.126,.13];
+  function positionLetters(scroll,travel,reading,poses) {
     const kY=worldY(headerH+(vh-headerH)*.50,0);
     const R=Math.min(W*(mobile?.34:.285),height*.64);
-    const positions=[0,-1.34,1.36,2.44,.09,3.59];
-    const tiers=[0,-.15,-.215,.037,.15,.245];
     for(let i=0;i<letters.length;i++){
-      const l=letters[i],m=l.mesh,o=origins[i];
+      const l=letters[i],m=poses[i],o=origins[i];
       const route=ease(.025+i*.009,1,travel);
-      const angle=positions[i]+travel*2.28+Math.max(0,scroll-arrival)/vh*1.20;
-      const size= i===0 ? lerp(mobile?.198:.246,mobile?.148:.170,reading)*height : height*(mobile?.73:1)*([0,.15,.119,.142,.126,.13][i]);
+      const angle=letterPhases[i]+travel*2.28+Math.max(0,scroll-arrival)/vh*1.20;
+      const size= i===0 ? lerp(mobile?.198:.246,mobile?.148:.170,reading)*height : height*(mobile?.73:1)*letterHeights[i];
       const destScale=size/l.height;
       const z=i===0?-.16-reading*.28:Math.cos(angle)*1.17-.34;
       const dx=i===0?0:R*.82*Math.sin(angle);
       const lift=height*.012*Math.sin((scroll-arrival)/vh*.94)*route;
-      const dy=i===0?kY+lift:kY+height*(tiers[i]+.094*Math.sin(angle+.4))+.6*lift;
+      const dy=i===0?kY+lift:kY+height*(letterTiers[i]+.094*Math.sin(angle+.4))+.6*lift;
       m.position.set(lerp(worldX(o.x,0),dx,route),lerp(worldY(o.y-scroll*.58,0),dy,route),z*route);
       const scale=lerp(o.height/vh*height/l.height,destScale,route);
       if(i===0) {
@@ -219,34 +227,36 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
         m.scale.set(scale,scale,scale*lerp(.006,1,liftOff));
         m.rotation.set(liftOff*(-.19+.055*Math.sin(scroll/vh*.86)),
           liftOff*(-.64+.095*Math.sin(scroll/vh*.66)),route*(-.068+.07*reading+.031*Math.sin(scroll/vh*.87)));
-        kInk.uniforms.reveal.value=liftOff;
       } else {
         m.scale.set(scale,scale,scale*lerp(.06,1,route));
         m.rotation.set(route*.22*Math.sin(angle+.25*i),route*.51*Math.sin(angle+.6),route*.26*Math.cos(angle+i));
       }
-      m.updateMatrixWorld();m.visible=scroll>1;
+      m.updateMatrix();
     }
   }
 
   const burstDirections=[0,-.48,-1.86,3.0,.65,1.99];
   const crackOrder=[0,.08,.00,.14,.045,.19];
-  function positionShards(scroll,story,reading) {
-    // Crack the travelling glyphs in sequence; the K remains a separate solid.
-    const begin=.24*arrival, span=arrival+.43*vh-begin;
-    const time=(scroll-begin)/span;
-    const glassness=shards.material.uniforms.uPieceGlass.value;
-    shards.visible=time>0;
-    if(!shards.visible) return;
-    shards.material.uniforms.uOpacity.value=lerp(1,.82,reading);
+  function fractureTime(scroll) {
+    const begin=.24*arrival;
+    return (scroll-begin)/(arrival+.43*vh-begin);
+  }
+  // Both rendering and contact simulation sample the same authored poses. The
+  // simulation may seek independently without moving the visible letters.
+  function writeShardPoses(time,story,parents,matrices,release,glassness) {
     for(const p of parts) {
-      const parent=letters[p.letter].mesh, i=p.id;
+      const parent=parents[p.letter], i=p.id;
       const local=time-crackOrder[p.letter];
-      if(local<=0){glassness[i]=-1;continue;}
-      parent.visible=false;
+      if(local<=0){
+        if(release) release[i]=0;
+        if(glassness) glassness[i]=-1;
+        continue;
+      }
       const delay=.062*(.5+.5*Math.sin(i*2.36));
       const separation=ease(delay,.80+delay,local);
-      glassness[i]=ease(.085+delay,.64+delay,local);
-      V.copy(p.local).applyMatrix4(parent.matrixWorld);
+      if(release) release[i]=separation;
+      if(glassness) glassness[i]=ease(.085+delay,.64+delay,local);
+      V.copy(p.local).applyMatrix4(parent.matrix);
       const a=burstDirections[p.letter]+.61*Math.sin(p.radial)+.15*p.local.y+
         .15*Math.sin(story*.75+i)+.16*story;
       const depth=.30+1.12*Math.sin(i*1.91+story*.39);
@@ -265,8 +275,27 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
         separation*(.25+1.36*Math.cos(i*.93)),separation*(.32+1.23*Math.sin(i*1.53)));
       q.setFromEuler(angles).premultiply(parent.quaternion);
       sc.copy(parent.scale).multiplyScalar(shrink);
-      p.matrix.compose(V,q,sc);
+      matrices[i].compose(V,q,sc);
     }
+  }
+
+  function readingAt(scroll) { return ease(arrival+.14*vh,first+.10*vh,scroll); }
+  function storyAt(scroll) { return Math.max(0,(scroll-first)/beat+.65); }
+
+  function sampleGuides(scroll,matrices,release) {
+    const travel=clamp(scroll/arrival,0,1);
+    positionLetters(scroll,travel,readingAt(scroll),guideLetters);
+    writeShardPoses(fractureTime(scroll),storyAt(scroll),guideLetters,matrices,release,null);
+  }
+
+  function positionShards(scroll,reading) {
+    const time=fractureTime(scroll);
+    for(let i=0;i<liveLetters.length;i++) liveLetters[i].visible=i===0 || time<=crackOrder[i];
+    shards.visible=time>0;
+    if(!shards.visible) return;
+    shards.material.uniforms.uOpacity.value=lerp(1,.82,reading);
+    writeShardPoses(time,storyAt(scroll),liveLetters,pieceMatrices,null,shards.material.uniforms.uPieceGlass.value);
+    contacts.apply(scroll);
   }
 
   function cardPose(work,i,clock,reveal){
@@ -380,7 +409,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     const travel=clamp(scroll/arrival,0,1);
     const raw=(scroll-first)/beat;
     const reveal=ease(first-.57*vh,first-.035*vh,scroll);
-    const reading=ease(arrival+.14*vh,first+.10*vh,scroll);
+    const reading=readingAt(scroll);
     const dark=ease(start-.09*vh,first+1.48*beat,scroll);
     stage.classList.toggle('k-out',scroll>1);
     panel.classList.toggle('is-off',scroll>end+2 || scroll<=1);
@@ -393,9 +422,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
     backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
     black.color.copy(sideColor).multiplyScalar(ease(.05,.45,travel));
-    positionLetters(scroll,travel,reading);
-    const story=Math.max(0,raw+.65);
-    positionShards(scroll,story,reading);
+    kInk.uniforms.reveal.value=ease(.020,.82,travel);
+    positionLetters(scroll,travel,reading,liveLetters);
+    positionShards(scroll,reading);
     works.forEach((w,i)=>cardPose(w,i,raw,reveal));
     poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
       width:vw,height:vh,header:headerH,mobile,worldX,worldY
