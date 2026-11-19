@@ -165,6 +165,8 @@
     background: var(--bg-sunken);
 }
 
+.card-media picture { display: block; width: 100%; height: 100%; }
+
 .card-media img {
     width: 100%;
     height: 100%;
@@ -174,7 +176,7 @@
 
 /* Each cell contains the same die as the corresponding 3D card, printed at rest. */
 .orbit:not(.is-3d) .card-media { position: relative; }
-html:not(.alternate-card-study) .orbit:not(.is-3d) .card-media::after {
+html.ribbon-only .orbit:not(.is-3d) .card-media::after {
     content: "";
     position: absolute;
     bottom: 0;
@@ -184,7 +186,7 @@ html:not(.alternate-card-study) .orbit:not(.is-3d) .card-media::after {
     background: url('../assets/cards/corner-ribbons.webp') var(--ribbon-cell, 0%) center / 700% 100% no-repeat;
     pointer-events: none;
 }
-html:not(.alternate-card-study) .orbit:not(.is-3d) .card--portrait .card-media::after { width: 32%; }
+html.ribbon-only .orbit:not(.is-3d) .card--portrait .card-media::after { width: 32%; }
 #vortex { --ribbon-cell: 16.666667%; }
 #legacy { --ribbon-cell: 33.333333%; }
 #fuji { --ribbon-cell: 50%; }

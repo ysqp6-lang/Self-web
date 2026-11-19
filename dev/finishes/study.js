@@ -1,5 +1,5 @@
 import * as T from '../../js/glass/vendor/three.module.min.js';
-import { createFoilCard } from '../../js/cards/foil-card.js?v=corner';
+import { createFoilCard } from '../../js/cards/foil-card.js?v=overprint';
 import { createStudyK } from '../../js/glass/k-foil.js?v=corner';
 import { WORKS, loadWorkTexture } from './works.js';
 import { projectCardPointer } from '../../js/cards/card-pointer.js';

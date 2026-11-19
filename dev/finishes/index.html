@@ -4,14 +4,14 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f3ed">
   <title>镭射试样 · Kysoul</title>
-  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css?v=corner">
+  <link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="study.css?v=overprint">
 </head>
 <body>
 <main>
   <header><a class="wordmark" href="../../" aria-label="Kysoul 首页">Kysoul</a><a class="back-study" href="../cards/">卡背原样 ↗</a></header>
   <div class="heading">
     <h1>镭射试样</h1>
-    <a id="try-home" hidden href="../../?studyFace=ribbon&amp;studyK=spectrum#fuji">在首页试看 <span aria-hidden="true">↗</span></a>
+    <a id="try-home" hidden href="../../?studyFace=holo-ribbon&amp;studyK=spectrum#fuji">在首页试看 <span aria-hidden="true">↗</span></a>
   </div>
   <div class="bench">
     <canvas class="renderer" aria-hidden="true"></canvas>
@@ -24,9 +24,10 @@
         <div class="print-still" role="img" aria-label="所选作品与镭射工艺的实拍"></div>
       </div>
       <fieldset class="choices face-choices"><legend>卡面工艺</legend>
+        <label class="combined"><input type="radio" name="face" value="holo-ribbon" checked><span class="chip"><i class="finish-swatch" style="background-image:var(--combined)" aria-hidden="true"></i><span>全息＋烫印</span></span></label>
         <label><input type="radio" name="face" value="satin"><span class="chip"><i class="finish-swatch" style="background-image:var(--satin)" aria-hidden="true"></i><span><b>A</b> 珠光掠影</span></span></label>
         <label><input type="radio" name="face" value="orbit"><span class="chip"><i class="finish-swatch" style="background-image:var(--orbit)" aria-hidden="true"></i><span><b>B</b> 日冕刻纹</span></span></label>
-        <label><input type="radio" name="face" value="ribbon" checked><span class="chip"><i class="finish-swatch" style="background-image:var(--ribbon)" aria-hidden="true"></i><span><b>C</b> 扭带烫印</span></span></label>
+        <label><input type="radio" name="face" value="ribbon"><span class="chip"><i class="finish-swatch" style="background-image:var(--ribbon)" aria-hidden="true"></i><span><b>C</b> 扭带烫印</span></span></label>
         <label><input type="radio" name="face" value="holo"><span class="chip"><i class="finish-swatch" style="background-image:var(--holo)" aria-hidden="true"></i><span><b>D</b> 全息闪卡</span></span></label>
         <label class="control"><input type="radio" name="face" value="plain"><span>原图</span></label>
       </fieldset>
@@ -56,7 +57,7 @@
       <label title="AI 随记"><input type="radio" name="work" id="work-ai-notes" value="ai-notes"><span class="sample"><i class="sample-art" aria-hidden="true"></i><span class="sample-name"><small>07</small>AI 随记</span></span></label>
     </div>
   </fieldset>
-  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="ribbon-editions.webp">正背对照 ↗</a><a href="works-comparison.webp?v=fullfoil">闪卡对照 ↗</a><a href="k-comparison.webp?v=cut">字标对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
+  <footer><p id="hint">选择材质，比较同角度实拍。</p><div class="tools"><a href="overprint-home.mp4">首页实录 ↗</a><a href="ribbon-editions.webp">正背对照 ↗</a><a href="works-comparison.webp?v=fullfoil">闪卡对照 ↗</a><a href="k-comparison.webp?v=cut">字标对照 ↗</a><button id="reset" hidden type="button">复位视角 ↺</button></div></footer>
 </main>
-<script type="module" src="study.js?v=corner"></script>
+<script type="module" src="study.js?v=overprint"></script>
 </body></html>

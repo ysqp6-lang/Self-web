@@ -1,6 +1,6 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js';
-import { createFoilCard } from './cards/foil-card.js?v=corner';
+import { createFoilCard } from './cards/foil-card.js?v=overprint';
 import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?v=corner';
 
@@ -14,14 +14,20 @@ const wallDepth = -10.2;
 const height = 2*eye*Math.tan(34*Math.PI/360);
 const colour = hex => new T.Color(hex);
 
-export async function mountGallery(current) {
+export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavailable}={}) {
   const root=document.querySelector('[data-orbit]'), stage=document.querySelector('[data-vortex]');
   const panel=root.querySelector('.orbit-scene'), title=stage.querySelector('h1'), header=document.querySelector('.site-header');
   const cards=[...root.querySelectorAll('.card')], photo=stage.querySelector('img');
-  const images=cards.map(el=>el.querySelector('img'));
+  const covers=cards.map(el=>el.querySelector('img'));
+  // The live shader always samples the original artwork, even during a switch
+  // from a preprinted reduced-motion or context-loss poster.
+  const images=covers.map(cover=>{
+    if(cover.currentSrc===cover.src) return cover;
+    const original=new Image();
+    original.src=cover.src;
+    return original;
+  });
   const query=new URLSearchParams(location.search);
-  const face=query.get('studyFace');
-  const frontFinish=['plain','satin','orbit','holo'].includes(face) ? face : 'ribbon';
   const requestedK=query.get('studyK');
   const kFinish=['black','foil'].includes(requestedK) ? requestedK : 'spectrum';
   const [kStudy]=await Promise.all([
@@ -64,7 +70,7 @@ export async function mountGallery(current) {
   const works=images.map((img,i)=>{
     const el=cards[i],aspect=Number(el.dataset.frameAspect) || 1.6;
     const frontTexture=imageTexture(img,mobile?640:1024);
-    const [x,y]=getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+    const [x,y]=getComputedStyle(covers[i]).objectPosition.split(' ').map(parseFloat);
     crop(frontTexture,aspect,img,x/100,y/100);
     const mesh=createFoilCard({aspect,frontTexture,frontFinish,holoStrength:Number(el.dataset.foilStrength ?? 1),edition:String(i+1),onArtworkReady:wake});
     scene.add(mesh);
@@ -456,7 +462,7 @@ export async function mountGallery(current) {
     }
     listen(window,'scroll',()=>{relaxTilt();wake();},{passive:true});listen(window,'resize',measure);
     listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
-    listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();});
+    listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();onUnavailable?.();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});
     if(location.hash) requestAnimationFrame(alignHash);
 

@@ -79,7 +79,7 @@ export const ribbonPlateShader = `
 const ribbon = `
   ${ribbonPlateShader}
   uniform vec4 ribbonBounds;
-  vec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) {
+  vec3 stampRibbon(vec3 ink, vec2 p, vec2 gaze) {
     float format = paperAspect < 1. ? .625 : 1.6;
     float shortEdge = min(paperAspect, 1.);
     vec2 naturalSize = ribbonBounds.zw * vec2(format, 1.);
@@ -119,7 +119,7 @@ const holo = `
     return fract((v.x + v.y) * v.z);
   }
 
-  vec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) {
+  vec3 exposeHolo(vec3 ink, vec2 p, vec2 gaze) {
     float hoverAmount = foilPointer.z;
     vec2 pointer = (foilPointer.xy - .5) * hoverAmount;
     vec2 light = gaze * .66 + pointer * vec2(1.05, .90);
@@ -184,12 +184,23 @@ const holo = `
     return mixed * mixed;
   }`;
 
-const finishes = new Map([['satin', satin], ['orbit', orbit], ['ribbon', ribbon], ['holo', holo]]);
+function finishLayers(source, expression) {
+  return source + '\nvec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) { return ' + expression + '; }';
+}
+
+const finishes = new Map([
+  ['satin', satin],
+  ['orbit', orbit],
+  ['ribbon', finishLayers(ribbon, 'stampRibbon(ink, p, gaze)')],
+  ['holo', finishLayers(holo, 'exposeHolo(ink, p, gaze)')],
+  ['holo-ribbon', finishLayers(holo + ribbon, 'stampRibbon(exposeHolo(ink, p, gaze), p, gaze)')],
+]);
 
 export function applyFaceFinish(material, finish, aspect, dieUniforms, holoStrength = 1) {
   const pattern = finishes.get(finish);
   if (!pattern) return;
-  const pointer = finish === 'holo' ? {x: .5, y: .5, z: 0} : null;
+  const layered = finish === 'holo-ribbon';
+  const pointer = finish === 'holo' || layered ? {x: .5, y: .5, z: 0} : null;
   material.customProgramCacheKey = () => 'kysoul-face-' + finish;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paperAspect = {value: aspect};
@@ -197,7 +208,7 @@ export function applyFaceFinish(material, finish, aspect, dieUniforms, holoStren
       shader.uniforms.foilPointer = {value: pointer};
       shader.uniforms.holoStrength = {value: Math.min(1, Math.max(0, holoStrength))};
     }
-    if (finish === 'ribbon') Object.assign(shader.uniforms, dieUniforms);
+    if (finish === 'ribbon' || layered) Object.assign(shader.uniforms, dieUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 paperUV;\nvarying vec3 foilEye;')
       .replace('#include <project_vertex>', `#include <project_vertex>
