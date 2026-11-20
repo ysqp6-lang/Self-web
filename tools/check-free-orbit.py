@@ -19,7 +19,7 @@ PROBE = """
   composer.render=(...args)=>{
     render(...args);
     draws.push({
-      ms:performance.now(), orbitTime, scroll:y,
+      ms:performance.now(), orbitTime, scroll:y, flying:activeSwipes.size,
       pane:project(glassOrbits.find(p=>p.pane.type==='hybrid').mesh.matrixWorld),
       chip:project(parts[4].matrix), card:project(works[3].mesh.matrixWorld),
       k:project(liveLetters[0].matrixWorld)
@@ -63,7 +63,7 @@ def check(browser, url):
         assert math.dist(first[model], last[model]) < .02, f"{model} drifted with the glass"
     assert "卡片会拍开玻璃" not in page.locator("body").inner_text()
     page.evaluate("scrollTo({top:motionCheck.beforeFracture,behavior:'instant'})")
-    page.wait_for_function("Math.abs(motionCheck.draws.at(-1).scroll-motionCheck.beforeFracture)<.1")
+    page.wait_for_function("motionCheck.draws.at(-1).scroll===motionCheck.beforeFracture && !motionCheck.draws.at(-1).flying")
     before = page.evaluate("motionCheck.draws.at(-1)")
     page.wait_for_timeout(400)
     after = page.evaluate("motionCheck.draws.at(-1)")

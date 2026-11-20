@@ -490,8 +490,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     if(now!==undefined) paddle.end();
     composer.render(scene,camera,materials,dark,true,bg);
   }
-  function tick(now){
+  function tick(){
     raf=0;if(disposed||document.hidden)return;
+    const now=performance.now();
     const elapsed=Math.max(0,(now-last)/1000);
     const dest=scrollY,dt=clamp(elapsed,.008,.06);last=now;
     if(force || Math.abs(y-dest)<.3)y=dest;
@@ -521,7 +522,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     if(y!==dest || settling || activeSwipes.size)wake();
     else if(orbitRunning){
       // Keep the glass alive at rest. Real input preempts this cheaper cadence.
-      idleTimer=setTimeout(wake,Math.max(0,1000/(mobile?24:30)-(performance.now()-now)-6));
+      idleTimer=setTimeout(tick,Math.max(0,1000/(mobile?24:30)-(performance.now()-now)));
     }
   }
   function wake(){
