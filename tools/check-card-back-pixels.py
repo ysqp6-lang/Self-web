@@ -8,12 +8,13 @@ import sys
 from playwright.sync_api import sync_playwright
 
 # This readback is injected only into the test browser. The first pass is the
-# production frame, the second removes all glass, and the third tags the card
-# to identify its visible pixels with the normal opaque-scene depth test.
+# production frame. A controlled pass retains only solids entirely behind the
+# card in world depth, so a sheet in front can legitimately refract the card.
 PROBE = r"""
   const qaMat=new T.MeshBasicMaterial({color:0xff00ff}),qaEye=new T.Vector3(),qaAxis=new T.Vector3();
   const ctxGL=gl.getContext();
   const qaRead=()=>{const w=ctxGL.drawingBufferWidth,h=ctxGL.drawingBufferHeight,a=new Uint8Array(w*h*4);ctxGL.readPixels(0,0,w,h,ctxGL.RGBA,ctxGL.UNSIGNED_BYTE,a);return a;};
+  const bounds=new T.Box3(),cardBounds=new T.Box3(),matrix=new T.Matrix4();
   window.qaCardCount=works.length;
   window.qaBackReady=(idx,off,back=true)=>{
     const s=first+(idx+off)*beat;
@@ -22,19 +23,36 @@ PROBE = r"""
     const work=works[idx],mesh=work.mesh;if(!mesh.visible)return null;
     const facing=qaAxis.setFromMatrixColumn(mesh.matrixWorld,2).normalize().dot(qaEye.copy(camera.position).sub(mesh.position).normalize());
     if(back ? facing>0 : facing<=0)return null;
-    const actual=qaRead();
+    const full=qaRead();
+    const stock=mesh.userData.stockGeometry;
+    if(!stock.boundingBox)stock.computeBoundingBox();
+    cardBounds.copy(stock.boundingBox).applyMatrix4(mesh.matrixWorld);
+    const isBehind=object=>{
+      object.updateWorldMatrix(true,true);
+      bounds.setFromObject(object,true);
+      return bounds.max.z<cardBounds.min.z-.005;
+    };
+    const layers=glassOrbits.map(p=>p.mesh).filter(isBehind);
+    const weights=shards.material.uniforms.uPieceGlass.value,original=weights.slice();
+    for(const part of parts){
+      matrix.multiplyMatrices(shards.matrixWorld,part.matrix);
+      if(bounds.copy(part.cutBounds).applyMatrix4(matrix).max.z>=cardBounds.min.z-.005)weights[part.id]=-1;
+    }
+    composer.render(scene,camera,[...layers,shards],0,true,bg);
+    const behind=qaRead();weights.set(original);
     const renderBase=()=>composer.render(scene,camera,[],0,true,bg);
     renderBase();const base=qaRead();
     const mats=mesh.children.map(m=>m.material);mesh.children.forEach(m=>m.material=qaMat);
     renderBase();const tag=qaRead();mesh.children.forEach((m,j)=>m.material=mats[j]);
     const w=ctxGL.drawingBufferWidth,h=ctxGL.drawingBufferHeight,tagged=i=>tag[i]>248&&tag[i+1]<5&&tag[i+2]>248;
-    let pixels=0,bad=0;
+    let pixels=0,bad=0,foreground=0;
     for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
       const i=4*(y*w+x);if(!tagged(i)||!tagged(i-4*w)||!tagged(i+4*w)||!tagged(i-4)||!tagged(i+4))continue;
       pixels++;
-      if(Math.max(Math.abs(actual[i]-base[i]),Math.abs(actual[i+1]-base[i+1]),Math.abs(actual[i+2]-base[i+2]))>6)bad++;
+      if(Math.max(Math.abs(behind[i]-base[i]),Math.abs(behind[i+1]-base[i+1]),Math.abs(behind[i+2]-base[i+2]))>6)bad++;
+      if(Math.max(Math.abs(full[i]-base[i]),Math.abs(full[i+1]-base[i+1]),Math.abs(full[i+2]-base[i+2]))>6)foreground++;
     }
-    return pixels>20?[idx+1,off,Math.round(s),pixels,bad]:null;
+    return pixels>20?[idx+1,off,Math.round(s),pixels,bad,foreground]:null;
   };
 """
 OFFSETS = [-1.85, -1.55, -1.25, -1.10, -.94, -.82, -.70, -.58, -.499, -.47]
@@ -67,9 +85,9 @@ def check(browser, url, width, height):
     page.close()
     assert not errors, errors
     assert {r[0] for r in rows} == set(range(1, count + 1)), "Missing visible card backs"
-    failures = [r for r in rows if r[-1] > 0]
-    assert not failures, f"Glass inside card back at {width}x{height}: {failures}"
-    assert any(r and r[-1] > 20 for r in fronts), "Expected foreground glass over the artwork as the card turns"
+    failures = [r for r in rows if r[4] > 0]
+    assert not failures, f"Glass located behind the card changed its pixels at {width}x{height}: {failures}"
+    assert any(r and r[-1] > 20 for r in rows + fronts), "Expected to see a foreground sheet refract a rotating card"
     print(f"{width}x{height}: {len(rows)} visible card backs checked")
 
 

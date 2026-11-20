@@ -1,90 +1,111 @@
 import { Matrix4, Quaternion, Vector3 } from './vendor/three.module.min.js';
 
-const scratch=new Vector3(), impulse=new Vector3(), arm=new Vector3();
-const position=new Vector3(), orientation=new Quaternion(), scale=new Vector3();
-const spin=new Quaternion(), parentRotation=new Quaternion(), inverseRotation=new Quaternion();
-const inverseParent=new Matrix4();
+const v=()=>new Vector3();
+const impulse=v(),arm=v(),position=v(),scale=v(),worldPosition=v(),worldScale=v();
+const orientation=new Quaternion(),worldRotation=new Quaternion(),spin=new Quaternion();
+const world=new Matrix4(),parentInverse=new Matrix4(),local=new Matrix4();
+const drag=1.65;
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*t*(10+t*(-15+6*t));};
 
-// Positions and velocities are relative to the current authored pose, in
-// world axes. Mass is relative, radius/translation are scene units, angles radians.
 export function createSwipeBody({mass=1,radius=.6,maxTravel=.72,maxAngle=.62,impactGain=1}={}) {
-  return {
-    mass, radius, maxTravel, maxAngle, impactGain,
-    offset:new Vector3(), velocity:new Vector3(), angle:new Vector3(), angularVelocity:new Vector3(),
-    frequency:6.7 / Math.pow(mass,.15), active:false
-  };
+  return {mass,radius,maxTravel,maxAngle,impactGain,offset:v(),velocity:v(),angle:v(),angularVelocity:v(),
+    frequency:4.95/Math.pow(mass,.13),active:false,age:0,coast:0,release:0,anchored:false,
+    anchor:v(),anchorRotation:new Quaternion(),renderPosition:v(),renderRotation:new Quaternion(),rendered:false};
 }
 
 export function resetSwipe(body) {
-  body.offset.set(0,0,0); body.velocity.set(0,0,0);
-  body.angle.set(0,0,0); body.angularVelocity.set(0,0,0);
-  body.active=false;
+  body.offset.setScalar(0);body.velocity.setScalar(0);
+  body.angle.setScalar(0);body.angularVelocity.setScalar(0);
+  body.age=body.coast=body.release=0;
+  body.active=body.anchored=body.rendered=false;
 }
 
-// The card supplies contact velocity in world units/s and a lever from the
-// glass pivot to the contact point. A brush through the centre imparts little
-// torque; the same strike on opposite cut edges turns the glass opposite ways.
-export function kickSwipe(body,velocity,lever) {
-  if(!Number.isFinite(velocity.lengthSq()) || !Number.isFinite(lever.lengthSq()) || velocity.lengthSq()<1e-8)return false;
+// An edge strike starts from the actual collision pose. Strong hits spend a
+// short interval flying in world space while their authored rail moves on.
+export function kickSwipe(body,velocity,lever,pose) {
   const speed=velocity.length();
-  const t=Math.min(1,Math.max(0,(speed-.18)/1.10));
-  const transfer=1+(body.impactGain-1)*t*t*(3-2*t);
-  impulse.copy(velocity).multiplyScalar(.67*transfer/body.mass);
-  body.velocity.add(impulse).clampLength(0,2.18*body.frequency*body.maxTravel);
-  arm.copy(lever).clampLength(0,body.radius).cross(impulse);
-  body.angularVelocity.addScaledVector(arm,1.38/(body.radius*body.radius))
-    .clampLength(0,2.18*body.frequency*body.maxAngle);
-  body.active=true;
-  return true;
-}
-
-function advance(x,v,a,b,c,d,limit) {
-  scratch.copy(x);
-  x.multiplyScalar(a).addScaledVector(v,b);
-  v.multiplyScalar(d).addScaledVector(scratch,c);
-  if(x.lengthSq()>limit*limit){
-    x.setLength(limit);
-    const outward=x.dot(v)/(limit*limit);
-    if(outward>0)v.addScaledVector(x,-outward);
+  if(!Number.isFinite(speed)||!Number.isFinite(lever.lengthSq())||speed<.0001)return false;
+  const transfer=1+(body.impactGain-1)*smooth((speed-.18)/1.10);
+  impulse.copy(velocity).multiplyScalar(.70*transfer/body.mass);
+  const strength=smooth((impulse.length()-.12)/2.0);
+  const wasFlying=body.active;
+  if(!wasFlying&&pose){
+    pose.decompose(body.anchor,body.anchorRotation,scale);
+    body.anchored=true;
+  } else if(wasFlying&&body.anchored&&body.rendered){
+    // Rebase at the last *visible* pose to avoid jumping to the previous hit.
+    // Keep the live linear and angular velocities for the additional impulse.
+    body.anchor.copy(body.renderPosition).sub(body.offset);
+    const angle=body.angle.length();
+    if(angle>1e-8)spin.setFromAxisAngle(arm.copy(body.angle).multiplyScalar(1/angle),-angle);
+    else spin.identity();
+    body.anchorRotation.copy(body.renderRotation).premultiply(spin);
   }
+  body.release=wasFlying&&body.anchored?1:strength;
+  body.age=0;body.coast=.085+.36*strength;
+  // The free-flight integral and the critical return bound the maximum
+  // excursion. Limit initial speed here so a flying pane never hits a wall
+  // in mid-air or suddenly loses its tangent at an arbitrary travel limit.
+  const dragEnd=Math.exp(-drag*body.coast);
+  const excursion=(1-dragEnd)/drag+dragEnd/(Math.E*body.frequency);
+  body.velocity.add(impulse).clampLength(0,Math.max(.001,body.maxTravel-body.offset.length()*.75)/excursion);
+  arm.copy(lever).clampLength(0,body.radius).cross(impulse);
+  body.angularVelocity.addScaledVector(arm,1.42/Math.max(.0001,body.radius*body.radius))
+    .clampLength(0,Math.max(.001,body.maxAngle-body.angle.length()*.75)/excursion);
+  body.active=true;return true;
 }
 
-// Closed-form damped spring. A variable animation rate, a missed frame or a
-// second contact mid-flight all start from the body's current displacement.
+function recapture(x,v,w,t) {
+  const d=Math.exp(-w*t);
+  arm.copy(v).addScaledVector(x,w);
+  x.addScaledVector(arm,t).multiplyScalar(d);
+  v.addScaledVector(arm,-w*t).multiplyScalar(d);
+}
+
+// Integrate coast and return analytically, splitting a frame that crosses
+// their join. Position and velocity are continuous and frame-rate independent.
 export function stepSwipe(body,seconds) {
-  if(!body.active || !(seconds>0))return body.active;
-  const t=Math.min(seconds,6), w=body.frequency, damping=.79*w, oscillation=Math.sqrt(w*w-damping*damping);
-  const decay=Math.exp(-damping*t), cos=decay*Math.cos(oscillation*t);
-  const b=decay*Math.sin(oscillation*t)/oscillation;
-  const a=cos+damping*b,c=-w*w*b,d=cos-damping*b;
-  advance(body.offset,body.velocity,a,b,c,d,body.maxTravel);
-  advance(body.angle,body.angularVelocity,a,b,c,d,body.maxAngle);
-  if(body.offset.lengthSq()<1e-7 && body.angle.lengthSq()<3e-7 &&
-    body.velocity.lengthSq()<.000009 && body.angularVelocity.lengthSq()<.000016)resetSwipe(body);
+  if(!body.active||!(seconds>0))return body.active;
+  const dt=Math.min(seconds,7),free=Math.min(dt,Math.max(0,body.coast-body.age));
+  if(free>0){
+    const d=Math.exp(-drag*free),distance=(1-d)/drag;
+    body.offset.addScaledVector(body.velocity,distance);body.velocity.multiplyScalar(d);
+    body.angle.addScaledVector(body.angularVelocity,distance);body.angularVelocity.multiplyScalar(d);
+  }
+  const follow=dt-free;
+  if(follow>0){
+    recapture(body.offset,body.velocity,body.frequency,follow);
+    recapture(body.angle,body.angularVelocity,body.frequency,follow);
+  }
+  body.age+=dt;
+  if(body.age>body.coast+.95&&body.offset.lengthSq()<1e-7&&body.angle.lengthSq()<3e-7&&
+     body.velocity.lengthSq()<.000009&&body.angularVelocity.lengthSq()<.000016)resetSwipe(body);
   return body.active;
 }
 
-// The caller writes the orbit first. A cut-letter matrix is scene-local;
-// a detachable corner is a child of a scaled and turning glass mesh.
 export function applySwipe(body,target) {
   if(!body.active)return;
-  let p=target.position,q=target.quaternion;
-  if(target.isMatrix4){target.decompose(position,orientation,scale);p=position;q=orientation;}
-  const a=body.angle.length();
-  if(a>0)spin.setFromAxisAngle(scratch.copy(body.angle).multiplyScalar(1/a),a);
-  else spin.identity();
-  if(target.parent && !target.parent.isScene) {
-    const parent=target.parent;
-    parent.updateWorldMatrix(true,false);
-    inverseParent.copy(parent.matrixWorld).invert();
-    const e=inverseParent.elements, {x,y,z}=body.offset;
-    p.x+=e[0]*x+e[4]*y+e[8]*z;
-    p.y+=e[1]*x+e[5]*y+e[9]*z;
-    p.z+=e[2]*x+e[6]*y+e[10]*z;
-    parent.getWorldQuaternion(parentRotation);
-    inverseRotation.copy(parentRotation).invert();
-    spin.premultiply(inverseRotation).multiply(parentRotation);
-  }else p.add(body.offset);
-  q.premultiply(spin);
-  if(target.isMatrix4)target.compose(p,q,scale);
+  const matrix=target.isMatrix4;
+  const parent=!matrix&&target.parent&&!target.parent.isScene?target.parent:null;
+  if(matrix)world.copy(target);
+  else {
+    target.updateMatrix();world.copy(target.matrix);
+    if(parent){parent.updateWorldMatrix(true,false);world.premultiply(parent.matrixWorld);}
+  }
+  world.decompose(worldPosition,worldRotation,worldScale);
+  if(body.anchored){
+    const weight=body.release*(1-smooth((body.age-body.coast)/.95));
+    worldPosition.lerp(body.anchor,weight);
+    worldRotation.slerp(body.anchorRotation,weight);
+  }
+  worldPosition.add(body.offset);
+  const angle=body.angle.length();
+  if(angle>1e-8)worldRotation.premultiply(spin.setFromAxisAngle(arm.copy(body.angle).multiplyScalar(1/angle),angle));
+  body.renderPosition.copy(worldPosition);body.renderRotation.copy(worldRotation);body.rendered=true;
+  world.compose(worldPosition,worldRotation,worldScale);
+  if(matrix){target.copy(world);return;}
+  if(parent)local.multiplyMatrices(parentInverse.copy(parent.matrixWorld).invert(),world);
+  else local.copy(world);
+  local.decompose(position,orientation,scale);
+  target.position.copy(position);target.quaternion.copy(orientation);
 }

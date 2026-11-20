@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { ArtGlass } from './glass.js?v=card-contact';
 import { smoothExtrusionEdges } from './extrusion-normals.js';
-import { fitShardCollider } from './shard-contacts.js';
+import { fitShardCollider } from './shard-contacts.js?v=free-glass';
 import { fractureSolid } from './fracture-solid.js';
 import { glyphCuts, glyphOutlines } from './glyph-cuts.js';
 

@@ -1,15 +1,14 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js?v=card-contact';
 import { createFoilCard } from './cards/foil-card.js?v=card-contact';
-import { createBackClearance } from './cards/back-clearance.js';
 import { projectCardPointer } from './cards/card-pointer.js';
-import { makeLetters } from './glass/orbit-letters.js?v=card-contact';
-import { createCardShardContact } from './glass/card-shard-contact.js?v=back-outline';
-import { createShardContacts } from './glass/shard-contacts.js';
-import { createPaddleContacts } from './glass/paddle-contacts.js';
-import { createSwipeBody, kickSwipe, stepSwipe, applySwipe, resetSwipe } from './glass/swipe-motion.js';
+import { makeLetters } from './glass/orbit-letters.js?v=free-glass';
+import { createCardShardContact } from './glass/card-shard-contact.js?v=free-glass';
+import { createShardContacts } from './glass/shard-contacts.js?v=free-glass';
+import { createPaddleContacts } from './glass/paddle-contacts.js?v=free-glass';
+import { createSwipeBody, kickSwipe, stepSwipe, applySwipe, resetSwipe } from './glass/swipe-motion.js?v=free-glass';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=card-paddle';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=free-glass';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -51,9 +50,9 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   camera.position.z=eye;camera.updateMatrixWorld();
   const {letters,parts,shards,black,kInk}=makeLetters(scene,quality,kStudy?.createStudyK(kFinish));
   const liveLetters=letters.map(letter=>letter.mesh);
-  const guideLetters=letters.map(()=>new T.Object3D());
+  const release=new Float32Array(parts.length);
   const pieceMatrices=shards.material.uniforms.uPiecePose.value;
-  const contacts=createShardContacts(parts,sampleGuides);
+  const contacts=createShardContacts(parts);
   const sideColor=colour(0x242424);
   const flat=new T.PlaneGeometry(1,1);
   const textures=[];
@@ -85,8 +84,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     scene.add(mesh);
     return {mesh,el,aspect,restMatrix:new T.Matrix4(),uv:new T.Vector2(.5,.5),printAmount:0,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });
-  const cardBacks=createBackClearance(camera);
-  const clearCardShards=createCardShardContact(parts,works,camera,{sampleCards:sampleCardPoses,sampleShards:sampleGuides});
+  const clearCardShards=createCardShardContact(parts,works,shards);
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -116,27 +114,27 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     lastStrokeTime=now;lastStrokeScroll=scroll;
   }
 
-  function handleGlassHit({kind,target,piece,velocity,lever}) {
+  function handleGlassHit({kind,target,piece,velocity,lever,pose}) {
     let body;
     if(kind==='shard') {
       if(!target.swipe) {
         const radius=target.radius*target.matrix.getMaxScaleOnAxis();
-        target.swipe=createSwipeBody({mass:.32+radius*.64,radius,maxTravel:mobile?.79:1.28,maxAngle:1.55});
+        target.swipe=createSwipeBody({mass:.32+radius*.64,radius,maxTravel:mobile?1.1:1.85,maxAngle:1.9});
       }
       body=target.swipe;
     } else {
       body=kind==='offcut'?piece.offcutSwipe:piece.swipe;
     }
-    const gain=lerp(.045,1,ease(.13,1.05,scrollRate));
+    const gain=lerp(.16,1,ease(.08,.83,scrollRate));
     strokeImpulse.copy(velocity).multiplyScalar(gain);
-    if(kickSwipe(body,strokeImpulse,lever)) activeSwipes.add(body);
+    if(kickSwipe(body,strokeImpulse,lever,pose)) activeSwipes.add(body);
   }
 
   function resetPaddle() {
     for(const body of activeSwipes) resetSwipe(body);
     activeSwipes.clear();
     scrollRate=0;lastStrokeTime=NaN;
-    paddle.reset();
+    paddle.reset();contacts.reset();clearCardShards.reset();
   }
   const materials=[...glassOrbits.map(p=>p.mesh),shards];
   for(const glass of materials) glass.material.uniforms.uTraceDistance.value=16;
@@ -148,6 +146,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   const ctx=document.createElement('canvas').getContext('2d');
 
   let vw,vh,W,headerH,start,arrival,first,beat,end,photoBox,origins,disposed=false,raf=0,last=0,y=scrollY,force=true;
+  let orbitTime=0,orbitRunning=false,idleTimer=0,lastSceneScroll=NaN,wasSettling=false;
   const picker=new T.Raycaster(), mouse=new T.Vector2(), hitUV=new T.Vector2(), lightUV=new T.Vector2();
   const pointerTarget=new T.Vector3(), rest=new T.Vector3();
   let pointedWork=null,pointedPrint=null;
@@ -238,9 +237,6 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     const pos=getComputedStyle(photo).objectPosition.split(' ').map(parseFloat);
     crop(heroPhoto.material.map,r.width/r.height,photo,pos[0]/100,pos[1]/100);
     origins=measureWord();
-    const timeline={start:.24*arrival,end,viewportWidth:vw,viewportHeight:vh};
-    contacts.reset(timeline);
-    clearCardShards.reset(timeline);
     force=true;wake();
   }
   function positionPhoto(scroll){
@@ -285,12 +281,12 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
 
   const burstDirections=[0,-.48,-1.86,3.0,.65,1.99];
   const crackOrder=[0,.08,.00,.14,.045,.19];
+  const cutDelay=id=>.031*(1+Math.sin(id*2.36));
+  const fullyReleased=Math.max(...parts.map(p=>crackOrder[p.letter]+.80+cutDelay(p.id)));
   function fractureTime(scroll) {
     const begin=.24*arrival;
     return (scroll-begin)/(arrival+.43*vh-begin);
   }
-  // Both rendering and contact simulation sample the same authored poses. The
-  // simulation may seek independently without moving the visible letters.
   function writeShardPoses(time,story,parents,matrices,release,glassness) {
     for(const p of parts) {
       const parent=parents[p.letter], i=p.id;
@@ -300,14 +296,15 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
         if(glassness) glassness[i]=-1;
         continue;
       }
-      const delay=.062*(.5+.5*Math.sin(i*2.36));
+      const delay=cutDelay(i);
       const separation=ease(delay,.80+delay,local);
       if(release) release[i]=separation;
       if(glassness) glassness[i]=ease(.085+delay,.64+delay,local);
       V.copy(p.local).applyMatrix4(parent.matrix);
+      const phase=orbitTime*(.099+.023*Math.sin(i*1.76));
       const a=burstDirections[p.letter]+.61*Math.sin(p.radial)+.15*p.local.y+
-        .15*Math.sin(story*.75+i)+.16*story;
-      const depth=.30+1.12*Math.sin(i*1.91+story*.39);
+        .15*Math.sin(story*.75+i)+.16*story+phase;
+      const depth=.30+1.12*Math.sin(i*1.91+story*.39+phase*.89);
       const rx=.375+.055*Math.sin(i*1.6), ry=.30+.065*Math.cos(i*1.9);
       target.set(worldX(vw*(.5+rx*Math.cos(a)),depth),
         worldY(headerH+(vh-headerH)*(.49-ry*Math.sin(a)),depth),depth);
@@ -319,8 +316,8 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       // Short, curved departures retain the letter's momentum before fanning out.
       const arc=Math.sin(Math.PI*separation);
       V.x+=arc*.12*Math.cos(a); V.y+=arc*.19*Math.sin(a+.75);
-      angles.set(separation*(.3+1.12*Math.sin(i*1.31)+story*.085),
-        separation*(.25+1.36*Math.cos(i*.93)),separation*(.32+1.23*Math.sin(i*1.53)));
+      angles.set(separation*(.3+1.12*Math.sin(i*1.31)+story*.085+.32*Math.sin(phase)),
+        separation*(.25+1.36*Math.cos(i*.93)+.47*Math.sin(phase*.82)),separation*(.32+1.23*Math.sin(i*1.53)));
       q.setFromEuler(angles).premultiply(parent.quaternion);
       sc.copy(parent.scale).multiplyScalar(shrink);
       matrices[i].compose(V,q,sc);
@@ -330,25 +327,19 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   function readingAt(scroll) { return ease(arrival+.14*vh,first+.10*vh,scroll); }
   function storyAt(scroll) { return Math.max(0,(scroll-first)/beat+.65); }
 
-  function sampleGuides(scroll,matrices,release) {
-    const travel=clamp(scroll/arrival,0,1);
-    positionLetters(scroll,travel,readingAt(scroll),guideLetters);
-    writeShardPoses(fractureTime(scroll),storyAt(scroll),guideLetters,matrices,release,null);
-  }
-
-  function positionShards(scroll,reading) {
+  function positionShards(scroll,reading,dt) {
     const time=fractureTime(scroll);
     for(let i=0;i<liveLetters.length;i++) liveLetters[i].visible=i===0 || time<=crackOrder[i];
     shards.visible=time>0;
     if(!shards.visible) return;
     shards.material.uniforms.uOpacity.value=lerp(1,.82,reading);
-    writeShardPoses(time,storyAt(scroll),liveLetters,pieceMatrices,null,shards.material.uniforms.uPieceGlass.value);
-    contacts.apply(scroll);
+    writeShardPoses(time,storyAt(scroll),liveLetters,pieceMatrices,release,shards.material.uniforms.uPieceGlass.value);
     for(const part of parts) {
       if(!part.swipe || !activeSwipes.has(part.swipe)) continue;
       if(shards.material.uniforms.uPieceGlass.value[part.id]>.05) applySwipe(part.swipe,part.matrix);
       else {resetSwipe(part.swipe);activeSwipes.delete(part.swipe);}
     }
+    contacts.apply(release,dt);
   }
 
   // The proximity solver and the renderer use the same path and card dimensions.
@@ -417,11 +408,6 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     mesh.updateMatrix();
   }
 
-  function sampleCardPoses(scroll,poses) {
-    const clock=(scroll-first)/beat;
-    for(let i=0;i<works.length;i++) writeCardPose(works[i],i,clock,poses[i]);
-  }
-
   function cardPose(work,i,clock,reveal){
     const mesh=work.mesh,offset=clock-i,distance=Math.abs(offset);
     writeCardPose(work,i,clock,mesh);
@@ -467,39 +453,41 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     css.setProperty('--gallery-header','#'+bg.getHexString()+'f1');
     css.setProperty('--gallery-rule',dark>.6?'#ffffff26':'#27232d20');
   }
-  function frame(scroll,now){
+  function frame(scroll,now,updateArtwork=true,dt=1/60){
     const travel=clamp(scroll/arrival,0,1);
     const raw=(scroll-first)/beat;
     const reveal=ease(first-.57*vh,first-.035*vh,scroll);
     const reading=readingAt(scroll);
     const dark=ease(start-.09*vh,first+1.48*beat,scroll);
-    stage.classList.toggle('k-out',scroll>1);
-    panel.classList.toggle('is-off',scroll>end+2 || scroll<=1);
-    lighting(dark);
+    if(updateArtwork){
+      stage.classList.toggle('k-out',scroll>1);
+      panel.classList.toggle('is-off',scroll>end+2 || scroll<=1);
+      lighting(dark);
+    }
     if(scroll<=1 || scroll>end+2){resetPaddle();return;}
-    positionPhoto(scroll);
-    // Put the studio wall exactly below the original cover caption as it scrolls up.
-    const z=wallDepth, boundary=Math.max(0,start-scroll);
-    backdrop.visible=boundary<vh;
-    backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
-    backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
-    black.color.copy(sideColor).multiplyScalar(ease(.05,.45,travel));
-    kInk.uniforms.reveal.value=ease(.020,.82,travel);
-    positionLetters(scroll,travel,reading,liveLetters);
-    positionShards(scroll,reading);
-    works.forEach((w,i)=>cardPose(w,i,raw,reveal));
-    const backGuards=cardBacks.update(works,raw,vw,vh);
+    if(updateArtwork){
+      positionPhoto(scroll);
+      const z=wallDepth,boundary=Math.max(0,start-scroll);
+      backdrop.visible=boundary<vh;
+      backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
+      backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
+      black.color.copy(sideColor).multiplyScalar(ease(.05,.45,travel));
+      kInk.uniforms.reveal.value=ease(.020,.82,travel);
+      positionLetters(scroll,travel,reading,liveLetters);
+      works.forEach((w,i)=>cardPose(w,i,raw,reveal));
+      root.style.setProperty('--label-alpha',reveal.toFixed(3));
+    }
+    positionShards(scroll,reading,dt);
     if(now!==undefined){
       measureStroke(scroll,now);
       paddle.begin(scroll,now);
       if(shards.visible) paddle.shards();
     }
-    if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,scroll,backGuards);
+    if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,dt);
     poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
-      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works,camera,backGuards,paddle:now===undefined?null:paddle
+      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works,camera,orbitTime,dt,paddle:now===undefined?null:paddle
     });
     if(now!==undefined) paddle.end();
-    root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);
   }
   function tick(now){
@@ -523,12 +511,25 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       else work.hover.copy(targetTilt);
     }
     for(const body of activeSwipes) if(!stepSwipe(body,elapsed)) activeSwipes.delete(body);
-    force=false;frame(y,now);
+    const visibleOrbit=y<=end+2 && fractureTime(y)>=fullyReleased;
+    if(visibleOrbit && orbitRunning) orbitTime+=Math.min(elapsed,.12);
+    if(y<=1) orbitTime=0;
+    orbitRunning=visibleOrbit;
+    const updateArtwork=force || lastSceneScroll!==y || settling || wasSettling;
+    wasSettling=settling;lastSceneScroll=y;force=false;
+    frame(y,now,updateArtwork,Math.min(.08,elapsed));
     if(y!==dest || settling || activeSwipes.size)wake();
+    else if(orbitRunning){
+      // Keep the glass alive at rest. Real input preempts this cheaper cadence.
+      idleTimer=setTimeout(wake,Math.max(0,1000/(mobile?24:30)-(performance.now()-now)-6));
+    }
   }
-  function wake(){if(!raf&&!disposed&&!document.hidden)raf=requestAnimationFrame(tick);}
+  function wake(){
+    clearTimeout(idleTimer);
+    if(!raf&&!disposed&&!document.hidden)raf=requestAnimationFrame(tick);
+  }
   function dispose(){
-    if(disposed)return;disposed=true;resetPaddle();cancelAnimationFrame(raf);offs.forEach(f=>f());
+    if(disposed)return;disposed=true;clearTimeout(idleTimer);resetPaddle();cancelAnimationFrame(raf);offs.forEach(f=>f());
     root.classList.remove('is-3d');panel.classList.remove('is-off');stage.classList.remove('k-out');
     document.body.classList.remove('has-gallery');canvas.remove();
     for(const el of [root,root.querySelector('.orbit-anchor'),...cards])el.removeAttribute('style');
@@ -571,7 +572,14 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       listen(window,'blur',relaxTilt);
     }
     listen(window,'scroll',()=>{relaxTilt();wake();},{passive:true});listen(window,'resize',measure);
-    listen(document,'visibilitychange',()=>{if(document.hidden){resetPaddle();cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
+    listen(document,'visibilitychange',()=>{
+      if(document.hidden){
+        clearTimeout(idleTimer);cancelAnimationFrame(raf);raf=0;orbitRunning=false;
+        paddle.reset();lastStrokeTime=NaN;scrollRate=0;
+      }else{
+        last=performance.now();force=true;wake();
+      }
+    });
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();onUnavailable?.();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});
     if(location.hash) requestAnimationFrame(()=>alignHash(entryOffset));

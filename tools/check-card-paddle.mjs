@@ -70,3 +70,22 @@ assert.equal(sweep(-2, 2, 1.2, 100).length, 0, 'A distant pane can overlap on sc
 assert.equal(sweep(-2, 2, 0, 0).length, 0, 'Mouse tilt alone cannot bat a pane');
 assert.ok(sweep(-2, 2, 0, 100, 40)[0].velocity.x < forwards[0].velocity.x);
 console.log('Swept card contact, direction, rate, depth and stationary scroll passed.');
+
+// A struck pane really leaves its moving guide while it coasts. Retaining the
+// same cosmetic offset on top of each new guide pose would fail this test.
+const flying=createSwipeBody({mass:.8,radius:.56,maxTravel:1.2,maxAngle:1.1});
+const launch=new Matrix4().makeTranslation(-.8,.4,1);
+kickSwipe(flying,impulse,corner,launch);
+stepSwipe(flying,.18);
+const movingGuide=new Matrix4().makeTranslation(1.6,-.4,1),flight=movingGuide.clone();
+applySwipe(flying,flight);
+assert.ok(new Vector3().setFromMatrixPosition(flight).distanceTo(
+  new Vector3().setFromMatrixPosition(launch).add(flying.offset))<1e-8,'A hard strike coasts independently of the rail');
+const firstTravel=flying.offset.length(),firstAngle=flying.angle.length();
+stepSwipe(flying,.16);
+assert.ok(flying.offset.length()>firstTravel&&flying.angle.length()>firstAngle,'Free flight keeps translating and spinning');
+for(let i=0;i<360;i++)stepSwipe(flying,1/60);
+assert.equal(flying.active,false);
+flight.copy(movingGuide);applySwipe(flying,flight);
+assert.ok(flight.equals(movingGuide),'The pane rejoins the current orbit and sleeps');
+console.log('Independent world-space flight, sustained spin and recapture passed.');

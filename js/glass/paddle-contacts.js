@@ -8,7 +8,9 @@ const blockSize=48;
 
 // The inside rim is common to both printed faces. Its prism lies inside the
 // real bevel, including at all four rounded corners.
+const stockCache=new WeakMap(),surfaceCache=new WeakMap();
 function stock(shape) {
+  if(stockCache.has(shape))return stockCache.get(shape);
   const p=shape.getAttribute('position');
   if(!shape.boundingBox)shape.computeBoundingBox();
   const b=shape.boundingBox,points=[];
@@ -35,14 +37,33 @@ function stock(shape) {
   for(let i=0;i<ring.length;i+=Math.max(1,Math.floor(ring.length/12))){
     const xy=ring[i];tips.push(vec().set(xy.x,xy.y,b.min.z),vec().set(xy.x,xy.y,b.max.z));
   }
-  return {planes,tips,box:rim,coreX,coreY,size:b.getSize(vec()).length()*.5};
+  // Retain the exact convex stock as well. A resting contact can sit on a
+  // bevel, outside the inner prism used for swept impulse witnesses.
+  const skinPlanes=[[0,0,1,b.max.z],[0,0,-1,-b.min.z]],center=b.getCenter(vec());
+  const a=vec(),ba=vec(),ca=vec(),seen=new Set();
+  const indices=shape.index, count=indices?indices.count:p.count;
+  function vertex(v,i){return v.fromBufferAttribute(p,indices?indices.getX(i):i);}
+  for(let i=0;i<count;i+=3){
+    vertex(a,i);vertex(ba,i+1).sub(a);vertex(ca,i+2).sub(a);ba.cross(ca);
+    if(ba.lengthSq()<1e-18)continue;
+    ba.normalize();let d=ba.dot(a);
+    if(ba.dot(center)>d){ba.negate();d=-d;}
+    if(Math.abs(ba.z)>.999999)continue;
+    const key=[ba.x,ba.y,ba.z,d].map(x=>Math.round(x*1e6)).join(',');
+    if(!seen.has(key)){seen.add(key);skinPlanes.push([ba.x,ba.y,ba.z,d]);}
+  }
+  const shapeInfo={planes,tips,box:rim,skinPlanes,skinBox:b,coreX,coreY,size:b.getSize(vec()).length()*.5};
+  stockCache.set(shape,shapeInfo);return shapeInfo;
 }
 
 function surface(geometry,start=0,end=geometry.index?.count??geometry.attributes.position.count,box=null){
+  const full=!box&&start===0&&end===(geometry.index?.count??geometry.attributes.position.count);
+  if(full&&surfaceCache.has(geometry))return surfaceCache.get(geometry);
   if(!box&&!geometry.boundingBox)geometry.computeBoundingBox();
   const bounds=box||geometry.boundingBox;
-  return {p:geometry.attributes.position,index:geometry.index,start,end,box:bounds,blocks:null,
+  const info={p:geometry.attributes.position,index:geometry.index,start,end,box:bounds,blocks:null,
     size:bounds.getSize(vec()).length()*.5,center:bounds.getCenter(vec())};
+  if(full)surfaceCache.set(geometry,info);return info;
 }
 
 // Preserve the rendered triangles. Local blocks of adjacent indices cheaply
@@ -57,6 +78,8 @@ function blocks(shape) {
   }
   shape.blocks=out;return out;
 }
+
+export {stock as cardPrism,surface as glassSurface,blocks as surfaceBlocks};
 
 function pose() {return {p:vec(),q:new Quaternion(),s:vec()};}
 function read(m,v){m.decompose(v.p,v.q,v.s);}
@@ -204,7 +227,7 @@ export function createPaddleContacts({works,parts,shards,onHit}) {
       contact.copy(glassPoint).applyMatrix4(at(g,frac,glass1));
       const centre=other.copy(b.shape.center).applyMatrix4(glass1);
       onHit({kind:b.kind,target:b.target,piece:b.piece,index:b.index,cardIndex:j,
-        point:contact.clone(),velocity:cardVelocity.clone(),normal:normal.clone(),closingSpeed:closing,lever:contact.clone().sub(centre)});
+        pose:glass1.clone(),point:contact.clone(),velocity:cardVelocity.clone(),normal:normal.clone(),closingSpeed:closing,lever:contact.clone().sub(centre)});
     }
     b.latched[j]=1;return true;
   }
@@ -273,6 +296,16 @@ export function createPaddleContacts({works,parts,shards,onHit}) {
       const c=cards[j];
       if(!c.track.seen||!c.track.ready||!sweptSphere(c,b)){b.latched[j]=0;continue;}
       if(time<b.cool[j])continue;
+      if(b.latched[j]){
+        // Re-arm after real spatial separation. A rippled sheet sliding along
+        // the same card edge receives one strike, not a tap on every ridge.
+        rel1.copy(c.track.after).invert().multiply(b.track.after);
+        query.copy(b.shape.box).applyMatrix4(rel1);
+        const pad=.028/Math.max(.001,Math.min(c.track.b.s.x,c.track.b.s.y,c.track.b.s.z));
+        extra.copy(c.shape.skinBox).expandByScalar(pad);
+        if(query.intersectsBox(extra))continue;
+        b.latched[j]=0;
+      }
       const rotation=c.track.a.q.angleTo(c.track.b.q)+b.track.a.q.angleTo(b.track.b.q);
       const steps=Math.max(1,Math.min(20,Math.ceil(rotation/.12)));
       let touched=false;

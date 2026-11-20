@@ -51,10 +51,6 @@ export function fitShardCollider(ring, center, vertices, start) {
   return {a:endPoint(lo+radius),b:endPoint(hi-radius),radius,depthRadius:depth*.5,mass};
 }
 
-// Time is measured in viewport heights, independent of wheel speed or frame
-// rate. A random-access window warms up its own spring state; neighboring
-// windows overlap and cross-fade so a deep link costs a bounded number of steps.
-const HZ=32, DT=1/HZ, BLOCK=24, HISTORY=22, BLEND=5;
 const clamp01=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x);};
 const vector=()=>new Vector3();
@@ -69,14 +65,11 @@ function bodyFor(part) {
     speedA:vector(),speedB:vector(),rotation:new Quaternion(),active:0};
 }
 
-export function createShardContacts(parts, sampleGuides) {
-  const matrices=parts.map(()=>new Matrix4()), weights=new Float32Array(parts.length);
-  const n=parts.length,stride=n*6, windows=new Map();
-  const offsets=new Float32Array(stride);
+export function createShardContacts(parts) {
+  const bodies=parts.map(bodyFor);
   const u=vector(),v=vector(),w=vector(),normal=vector(),pointA=vector(),pointB=vector();
   const armA=vector(),armB=vector(),torqueA=vector(),torqueB=vector(),speed=vector(),other=vector(),cross=vector();
-  const rot=vector(),q=new Quaternion(),turn=new Matrix4();
-  let start=0,end=0,viewportHeight=1;
+  const q=new Quaternion(),turn=new Matrix4();
 
   function updateCapsule(b) {
     orientation(b.angle,b.rotation);
@@ -85,11 +78,9 @@ export function createShardContacts(parts, sampleGuides) {
     b.normal.copy(b.axis).applyQuaternion(b.rotation);
   }
 
-  function guide(tick, window) {
-    weights.fill(0);
-    sampleGuides(start+tick*viewportHeight/HZ,matrices,weights);
-    for(let i=0;i<n;i++) {
-      const b=window.bodies[i],c=b.part.collider,m=matrices[i],previous=b.active;
+  function guide(weights,dt) {
+    for(let i=0;i<bodies.length;i++) {
+      const b=bodies[i],c=b.part.collider,m=b.part.matrix,previous=b.active;
       // Adjacent cuts start as a single solid. Allow their seam to open first.
       b.active=smooth((weights[i]-.14)/.42);
       if(!b.active) {
@@ -98,8 +89,8 @@ export function createShardContacts(parts, sampleGuides) {
       }
       b.pivot.setFromMatrixPosition(m);
       b.guideA.copy(c.a).applyMatrix4(m);b.guideB.copy(c.b).applyMatrix4(m);
-      b.speedA.subVectors(b.guideA,b.prevA).multiplyScalar(previous?HZ:0);
-      b.speedB.subVectors(b.guideB,b.prevB).multiplyScalar(previous?HZ:0);
+      b.speedA.subVectors(b.guideA,b.prevA).multiplyScalar(previous?1/dt:0);
+      b.speedB.subVectors(b.guideB,b.prevB).multiplyScalar(previous?1/dt:0);
       b.prevA.copy(b.guideA);b.prevB.copy(b.guideB);
       b.axis.setFromMatrixColumn(m,2);
       const sz=b.axis.length(),sx=u.setFromMatrixColumn(m,0).length(),sy=u.setFromMatrixColumn(m,1).length();
@@ -110,10 +101,10 @@ export function createShardContacts(parts, sampleGuides) {
       b.invMass=1/Math.max(.00035,c.mass*sx*sy*sz);
       b.invInertia=b.invMass/Math.max(.008,segment*segment/12+maxRadius*maxRadius*.5);
       b.limit=Math.min(.66,.18+.62*b.bound);
-      b.velocity.addScaledVector(b.offset,-38*DT).multiplyScalar(.833);
-      b.spin.addScaledVector(b.angle,-29*DT).multiplyScalar(.821);
-      b.offset.addScaledVector(b.velocity,DT).clampLength(0,b.limit);
-      b.angle.addScaledVector(b.spin,DT).clampLength(0,.62);
+      b.velocity.addScaledVector(b.offset,-38*dt).multiplyScalar(Math.exp(-5.85*dt));
+      b.spin.addScaledVector(b.angle,-29*dt).multiplyScalar(Math.exp(-6.3*dt));
+      b.offset.addScaledVector(b.velocity,dt).clampLength(0,b.limit);
+      b.angle.addScaledVector(b.spin,dt).clampLength(0,.62);
       updateCapsule(b);
     }
   }
@@ -187,52 +178,25 @@ export function createShardContacts(parts, sampleGuides) {
     updateCapsule(a);updateCapsule(b);
   }
 
-  function windowAt(index,tick) {
-    let entry=windows.get(index);
-    const base=index*BLOCK;
-    if(!entry) {
-      entry={tick:Math.max(0,base-HISTORY)-1,bodies:parts.map(bodyFor),frames:new Float32Array((BLOCK+BLEND+1)*stride)};
-      windows.set(index,entry);
-    }
-    while(entry.tick<tick) {
-      const step=++entry.tick;guide(step,entry);
-      for(let i=0;i<n;i++) if(entry.bodies[i].active)
-        for(let j=i+1;j<n;j++) if(entry.bodies[j].active) resolve(entry.bodies[i],entry.bodies[j],i,j);
-      if(step<base) continue;
-      let k=(step-base)*stride;
-      for(const b of entry.bodies) {
-        b.offset.toArray(entry.frames,k);b.angle.toArray(entry.frames,k+3);k+=6;
-      }
-      if(step===base+BLOCK+BLEND) entry.bodies=null;
-    }
-    return entry.frames;
-  }
-
-  function readWindow(index,lo,frac,weight) {
-    const frames=windowAt(index,lo+1),a=(lo-index*BLOCK)*stride;
-    for(let i=0;i<stride;i++) {
-      const left=frames[a+i];
-      offsets[i]+=(left+(frames[a+stride+i]-left)*frac)*weight;
-    }
-  }
-
   return {
-    reset(settings) {
-      ({start,end,viewportHeight}=settings);windows.clear();
+    reset() {
+      for(const b of bodies) {
+        b.active=0;b.offset.setScalar(0);b.velocity.setScalar(0);
+        b.angle.setScalar(0);b.spin.setScalar(0);
+      }
     },
-    apply(scroll) {
-      if(scroll<=start || scroll>end || !(viewportHeight>0) || !n) return;
-      const time=(scroll-start)/viewportHeight*HZ,lo=Math.floor(time),index=Math.floor(lo/BLOCK);
-      const blend=index===0?1:smooth((time-index*BLOCK)/BLEND);
-      offsets.fill(0);
-      if(blend<1) readWindow(index-1,lo,time-lo,1-blend);
-      if(blend>0) readWindow(index,lo,time-lo,blend);
-      for(let i=0;i<n;i++) {
-        const k=i*6,m=parts[i].matrix,e=m.elements;
-        const x=e[12]+offsets[k],y=e[13]+offsets[k+1],z=e[14]+offsets[k+2];
-        rot.fromArray(offsets,k+3);
-        if(rot.lengthSq()>1e-12) m.premultiply(turn.makeRotationFromQuaternion(orientation(rot,q)));
-        m.setPosition(x,y,z);
+    apply(weights,seconds) {
+      // The rendered pose includes each chip's current orbit and any card
+      // impulse. After a wait the same scroll position has different neighbours.
+      guide(weights,Math.max(1/240,Math.min(.05,seconds)));
+      for(let i=0;i<bodies.length;i++) if(bodies[i].active)
+        for(let j=i+1;j<bodies.length;j++) if(bodies[j].active) resolve(bodies[i],bodies[j],i,j);
+      for(const b of bodies) {
+        if(!b.active) continue;
+        const m=b.part.matrix;
+        w.setFromMatrixPosition(m).add(b.offset);
+        if(b.angle.lengthSq()>1e-12) m.premultiply(turn.makeRotationFromQuaternion(orientation(b.angle,q)));
+        m.setPosition(w);
       }
     }
   };

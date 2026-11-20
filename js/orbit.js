@@ -22,7 +22,7 @@
     showPrints(staticMode);
     if (staticMode) return;
     try {
-      const { mountGallery } = await import('./orbit-gallery.js?v=card-paddle');
+      const { mountGallery } = await import('./orbit-gallery.js?v=free-glass');
       if (id !== generation) return;
       const dispose = await mountGallery(() => id === generation, {
         frontFinish,
