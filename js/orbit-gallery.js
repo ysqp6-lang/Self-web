@@ -6,8 +6,10 @@ import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?v=card-contact';
 import { createCardShardContact } from './glass/card-shard-contact.js?v=back-outline';
 import { createShardContacts } from './glass/shard-contacts.js';
+import { createPaddleContacts } from './glass/paddle-contacts.js';
+import { createSwipeBody, kickSwipe, stepSwipe, applySwipe, resetSwipe } from './glass/swipe-motion.js';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=back-outline';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=card-paddle';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -97,6 +99,45 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       }`
   }));scene.add(backdrop);
   const glassOrbits=createGlassOrbits(quality,mobile);
+  const activeSwipes=new Set();
+  const paddle=createPaddleContacts({works,parts,shards,onHit:handleGlassHit});
+  const strokeImpulse=new T.Vector3();
+  let lastStrokeTime=NaN,lastStrokeScroll=0,scrollRate=0;
+
+  // Wheel events arrive in bursts. Estimate the pace of the visible card path
+  // over several frames so a single small wheel detent stays a gentle nudge.
+  function measureStroke(scroll,now) {
+    if(Number.isFinite(lastStrokeTime)) {
+      const elapsed=Math.max(.001,(now-lastStrokeTime)/1000);
+      const seconds=Math.min(.06,elapsed);
+      const rate=Math.min(8,Math.abs(scroll-lastStrokeScroll)/(vh*seconds));
+      scrollRate=scrollRate*Math.exp(-elapsed/.09)+rate*(1-Math.exp(-seconds/.09));
+    }
+    lastStrokeTime=now;lastStrokeScroll=scroll;
+  }
+
+  function handleGlassHit({kind,target,piece,velocity,lever}) {
+    let body;
+    if(kind==='shard') {
+      if(!target.swipe) {
+        const radius=target.radius*target.matrix.getMaxScaleOnAxis();
+        target.swipe=createSwipeBody({mass:.32+radius*.64,radius,maxTravel:mobile?.79:1.28,maxAngle:1.55});
+      }
+      body=target.swipe;
+    } else {
+      body=kind==='offcut'?piece.offcutSwipe:piece.swipe;
+    }
+    const gain=lerp(.045,1,ease(.13,1.05,scrollRate));
+    strokeImpulse.copy(velocity).multiplyScalar(gain);
+    if(kickSwipe(body,strokeImpulse,lever)) activeSwipes.add(body);
+  }
+
+  function resetPaddle() {
+    for(const body of activeSwipes) resetSwipe(body);
+    activeSwipes.clear();
+    scrollRate=0;lastStrokeTime=NaN;
+    paddle.reset();
+  }
   const materials=[...glassOrbits.map(p=>p.mesh),shards];
   for(const glass of materials) glass.material.uniforms.uTraceDistance.value=16;
   const bg=colour('#faf8f3'), halo=colour('#fffaf0'), text=colour('#211e23');
@@ -183,6 +224,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     return result;
   }
   function measure(){
+    resetPaddle();
     vw=innerWidth;vh=innerHeight;W=height*vw/vh;headerH=header.offsetHeight;
     camera.aspect=vw/vh;camera.updateProjectionMatrix();composer.setSize(vw,vh);
     start=root.getBoundingClientRect().top+scrollY;
@@ -302,6 +344,11 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     shards.material.uniforms.uOpacity.value=lerp(1,.82,reading);
     writeShardPoses(time,storyAt(scroll),liveLetters,pieceMatrices,null,shards.material.uniforms.uPieceGlass.value);
     contacts.apply(scroll);
+    for(const part of parts) {
+      if(!part.swipe || !activeSwipes.has(part.swipe)) continue;
+      if(shards.material.uniforms.uPieceGlass.value[part.id]>.05) applySwipe(part.swipe,part.matrix);
+      else {resetSwipe(part.swipe);activeSwipes.delete(part.swipe);}
+    }
   }
 
   // The proximity solver and the renderer use the same path and card dimensions.
@@ -420,7 +467,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     css.setProperty('--gallery-header','#'+bg.getHexString()+'f1');
     css.setProperty('--gallery-rule',dark>.6?'#ffffff26':'#27232d20');
   }
-  function frame(scroll){
+  function frame(scroll,now){
     const travel=clamp(scroll/arrival,0,1);
     const raw=(scroll-first)/beat;
     const reveal=ease(first-.57*vh,first-.035*vh,scroll);
@@ -429,7 +476,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     stage.classList.toggle('k-out',scroll>1);
     panel.classList.toggle('is-off',scroll>end+2 || scroll<=1);
     lighting(dark);
-    if(scroll<=1 || scroll>end+2)return;
+    if(scroll<=1 || scroll>end+2){resetPaddle();return;}
     positionPhoto(scroll);
     // Put the studio wall exactly below the original cover caption as it scrolls up.
     const z=wallDepth, boundary=Math.max(0,start-scroll);
@@ -442,16 +489,23 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     positionShards(scroll,reading);
     works.forEach((w,i)=>cardPose(w,i,raw,reveal));
     const backGuards=cardBacks.update(works,raw,vw,vh);
+    if(now!==undefined){
+      measureStroke(scroll,now);
+      paddle.begin(scroll,now);
+      if(shards.visible) paddle.shards();
+    }
     if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,scroll,backGuards);
     poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
-      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works,camera,backGuards
+      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works,camera,backGuards,paddle:now===undefined?null:paddle
     });
+    if(now!==undefined) paddle.end();
     root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);
   }
   function tick(now){
     raf=0;if(disposed||document.hidden)return;
-    const dest=scrollY,dt=Math.min(.06,Math.max(.008,(now-last)/1000));last=now;
+    const elapsed=Math.max(0,(now-last)/1000);
+    const dest=scrollY,dt=clamp(elapsed,.008,.06);last=now;
     if(force || Math.abs(y-dest)<.3)y=dest;
     else y=lerp(y,dest,1-Math.exp(-dt/.048));
     const gain=1-Math.exp(-dt/.075);
@@ -468,12 +522,13 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       if(work.hover.distanceToSquared(targetTilt)>.000004) settling=true;
       else work.hover.copy(targetTilt);
     }
-    force=false;frame(y);
-    if(y!==dest || settling)wake();
+    for(const body of activeSwipes) if(!stepSwipe(body,elapsed)) activeSwipes.delete(body);
+    force=false;frame(y,now);
+    if(y!==dest || settling || activeSwipes.size)wake();
   }
   function wake(){if(!raf&&!disposed&&!document.hidden)raf=requestAnimationFrame(tick);}
   function dispose(){
-    if(disposed)return;disposed=true;cancelAnimationFrame(raf);offs.forEach(f=>f());
+    if(disposed)return;disposed=true;resetPaddle();cancelAnimationFrame(raf);offs.forEach(f=>f());
     root.classList.remove('is-3d');panel.classList.remove('is-off');stage.classList.remove('k-out');
     document.body.classList.remove('has-gallery');canvas.remove();
     for(const el of [root,root.querySelector('.orbit-anchor'),...cards])el.removeAttribute('style');
@@ -494,6 +549,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       const hashId=location.hash.slice(1);
       const id=hashId==='xiaoguo-classroom'?'ai-notes':hashId;
       if(!id) return;
+      resetPaddle();force=true;
       const index=id==='works'?0:cards.findIndex(card=>card.id===id);
       if(index>=0) {
         const preview=id==='works'?0:offset;
@@ -504,7 +560,10 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     alignHash(entryOffset);
     listen(window,'hashchange',()=>alignHash());
     cards.forEach((el,i)=>listen(el.querySelector('a'),'focus',()=>{
-      if(Math.abs(scrollY-(first+i*beat))>.27*beat)scrollTo({top:first+i*beat,behavior:'instant'});
+      if(Math.abs(scrollY-(first+i*beat))>.27*beat){
+        resetPaddle();force=true;
+        scrollTo({top:first+i*beat,behavior:'instant'});
+      }
     }));
     if(matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) {
       listen(document,'pointermove',turnTowardPointer,{passive:true});
@@ -512,7 +571,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       listen(window,'blur',relaxTilt);
     }
     listen(window,'scroll',()=>{relaxTilt();wake();},{passive:true});listen(window,'resize',measure);
-    listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
+    listen(document,'visibilitychange',()=>{if(document.hidden){resetPaddle();cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();onUnavailable?.();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});
     if(location.hash) requestAnimationFrame(()=>alignHash(entryOffset));

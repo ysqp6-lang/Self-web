@@ -144,7 +144,7 @@ export function attachOffcut(parent, mobile) {
     prev=gap;
   }
 
-  return clock=>{
+  return (clock,perturbChip)=>{
     const phase=T.MathUtils.euclideanModulo(clock*pace+startPhase,turn);
     rest(phase);
     let recoil=0,spin=0;
@@ -159,6 +159,7 @@ export function attachOffcut(parent, mobile) {
     const response=mobile?.77:1;
     chip.position.x-=recoil;
     chip.rotation.z-=spin*response;
+    if(perturbChip)perturbChip(chip);
     const gap=clearance();
     if(gap<0)chip.position.x+=gap;
     parent.translateX(recoil*.17*parent.scale.x);
