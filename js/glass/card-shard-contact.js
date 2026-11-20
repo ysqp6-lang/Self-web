@@ -43,7 +43,7 @@ export function createCardShardContact(parts,works,camera,{sampleCards,sampleSha
   const gap={side:0,volume:0,fore:0,back:0}, live=cards.map(()=>({lo:0,hi:0}));
   const forecast=works.map(cardFrame), snapshotMatrix=new Matrix4(), samples=new Map();
   const guideBase=cards.length*17;
-  let start=0,step=1,lastTick=0;
+  let start=0,step=1,lastTick=0,width=1,height=1;
 
   function basis(chip,m) {
     center.copy(chip.local).applyMatrix4(m);
@@ -69,6 +69,19 @@ export function createCardShardContact(parts,works,camera,{sampleCards,sampleSha
     const fore=Math.max(0,gap.zFore),back=Math.max(0,gap.zBack);
     gap.fore=Math.min(fore,exitDistance(pos.x,half.x,dir.x,fore),exitDistance(pos.y,half.y,dir.y,fore),exitDistance(pos.z,half.z,dir.z,fore));
     gap.back=Math.min(back,exitDistance(pos.x,half.x,-dir.x,back),exitDistance(pos.y,half.y,-dir.y,back),exitDistance(pos.z,half.z,-dir.z,back));
+  }
+  function rayInterval(card,pair) {
+    measure(card);
+    let lo=-gap.zBack,hi=gap.zFore;
+    for(let axis=0;axis<3;axis++) {
+      const u=pos.getComponent(axis),r=half.getComponent(axis),n=dir.getComponent(axis);
+      if(Math.abs(n)<1e-8){if(Math.abs(u)>r){lo=Infinity;break;}}
+      else {
+        const t1=(-r-u)/n,t2=(r-u)/n;
+        lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+      }
+    }
+    pair.lo=lo;pair.hi=hi;
   }
   // Cache guides on a fixed scroll lattice. A seek only inspects the projected
   // encounter enclosing that card and chip; distant cards are never simulated.
@@ -117,9 +130,86 @@ export function createCardShardContact(parts,works,camera,{sampleCards,sampleSha
     return side;
   }
 
-  function clearCardShards(glassness,scroll) {
+  const lens=new Matrix4(), projected=Array.from({length:8},()=>vec()),slope=new Float64Array(8);
+  const near=vec(),far=vec();
+  const edgeCache=new WeakMap();
+  function edges(guard) {
+    const pts=guard.hull,len=pts.length;
+    let state=edgeCache.get(guard.card);
+    if(!state||state.lines.length<len*3){state={lines:new Float64Array(Math.max(160,len*3))};edgeCache.set(guard.card,state);}
+    for(let k=0;k<len;k++){
+      const p=pts[k],q=pts[(k+1)%len],dx=q.x-p.x,dy=q.y-p.y,inv=1/Math.max(.00001,Math.hypot(dx,dy));
+      const n=k*3,nx=dy*inv,ny=-dx*inv;
+      state.lines[n]=nx;state.lines[n+1]=ny;state.lines[n+2]=nx*p.x+ny*p.y;
+    }
+  }
+  function projectChip(chip,m) {
+    const p=chip.local,r=chip.r,depth=camera.position.z-far.copy(p).applyMatrix4(m).z;
+    let z=-Infinity;
+    for(let k=0;k<8;k++){
+      const v=projected[k];
+      v.set(p.x+(k&1?r.x:-r.x),p.y+(k&2?r.y:-r.y),p.z+(k&4?r.z:-r.z)).applyMatrix4(m);
+      z=Math.max(z,v.z);slope[k]=depth/(camera.position.z-v.z);
+      v.applyMatrix4(lens);v.x=(1+v.x)*width*.5;v.y=(1-v.y)*height*.5;
+    }
+    return z;
+  }
+  // A chip has one continuous outward passage past the incoming strand, even
+  // when two card backs share the same screen area. Along that passage their
+  // forbidden intervals form a union, so clearing one rim cannot re-enter another.
+  function clearPrints(guards,chip,m) {
+    const z=projectChip(chip,m),pad=width<700?5:8;
+    const centre=near.copy(far).project(camera),py=(1-centre.y)*height*.5;
+    // The incoming strand occupies the upper right. The glide fans out along
+    // its inner edge with a distinct slope for each cut.
+    const vx=-1,vy=.38+chip.slipY*6+.38*Math.tanh((py-height*.48)/(height*.24));
+    const len=Math.hypot(vx,vy),ux=vx/len,uy=vy/len,tx=-uy,ty=ux;
+    let move=0;
+    for(const g of guards){
+      if(z<g.farZ-1.35)continue;
+      let minT=Infinity,maxT=-Infinity,maxD=-Infinity;
+      for(const p of g.hull){
+        const t=p.x*tx+p.y*ty;minT=Math.min(minT,t);maxT=Math.max(maxT,t);
+        maxD=Math.max(maxD,p.x*ux+p.y*uy);
+      }
+      let bodyT0=Infinity,bodyT1=-Infinity,backup=0;
+      for(let k=0;k<8;k++){
+        const p=projected[k],t=p.x*tx+p.y*ty;
+        bodyT0=Math.min(bodyT0,t);bodyT1=Math.max(bodyT1,t);
+        backup=Math.max(backup,(maxD+pad-p.x*ux-p.y*uy)/slope[k]);
+      }
+      if(backup<=0)continue;
+      const gap=Math.max(bodyT0-maxT,minT-bodyT1);
+      const halo=Math.max(36,Math.min(width,height)*.135);
+      if(gap>=halo+pad)continue;
+      let need=backup;
+      const lines=edgeCache.get(g.card).lines;
+      for(let k=0;k<g.hull.length;k++){
+        const n=k*3,nx=lines[n],ny=lines[n+1],edge=lines[n+2],dot=nx*ux+ny*uy;
+        let off=-Infinity;
+        for(let v=0;v<8;v++){
+          const p=projected[v],d=p.x*nx+p.y*ny-edge;
+          off=Math.max(off,(pad-d)/slope[v]);
+        }
+        if(dot>.22)need=Math.min(need,backup+(Math.max(0,off/dot)-backup)*smooth((dot-.22)/.43));
+      }
+      const depth=smooth((z-g.farZ+1.35)/1.28);
+      const w=depth*g.weight*(1-smooth((gap-pad)/halo));
+      move=Math.max(move,need*w);
+    }
+    if(move<.001)return false;
+    near.copy(far).project(camera);near.x+=ux*move*2/width;near.y-=uy*move*2/height;
+    near.unproject(camera).sub(far);const e=m.elements;e[12]+=near.x;e[13]+=near.y;e[14]+=near.z;
+    return true;
+  }
+
+  function clearCardShards(glassness,scroll,backGuards) {
     const phase=Math.max(0,Math.min(lastTick,(scroll-start)/step)),tick=Math.floor(phase);
     const next=Math.min(lastTick,tick+1),mix=smooth(phase-tick);
+    if(backGuards?.length) {
+      lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      for(const guard of backGuards)edges(guard);
+    }
     for(const card of cards) {card.active=card.mesh.visible;if(card.active)updateCard(card,card.mesh.matrixWorld);}
     for(let i=0;i<parts.length;i++) {
       if(glassness[i]<0) continue;
@@ -148,18 +238,7 @@ export function createCardShardContact(parts,works,camera,{sampleCards,sampleSha
       if(!move)continue;
       for(let j=0;j<cards.length;j++) {
         const card=cards[j];if(!card.active)continue;
-        measure(card);
-        const pair=live[j];
-        let lo=-gap.zBack,hi=gap.zFore;
-        for(let axis=0;axis<3;axis++) {
-          const u=pos.getComponent(axis),r=half.getComponent(axis),n=dir.getComponent(axis);
-          if(Math.abs(n)<1e-8){if(Math.abs(u)>r){lo=Infinity;break;}}
-          else {
-            const t1=(-r-u)/n,t2=(r-u)/n;
-            lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-          }
-        }
-        pair.lo=lo;pair.hi=hi;
+        rayInterval(card,live[j]);
       }
       for(let pass=0;pass<cards.length;pass++){
         const prior=move;
@@ -171,9 +250,31 @@ export function createCardShardContact(parts,works,camera,{sampleCards,sampleSha
       }
       e[12]+=ray.x*move;e[13]+=ray.y*move;e[14]+=move;
     }
+    if(!backGuards?.length)return;
+    for(let i=0;i<parts.length;i++){
+      if(glassness[i]<0)continue;
+      const m=parts[i].matrix,chip=chips[i];
+      if(!clearPrints(backGuards,chip,m))continue;
+      // Deflecting one chip round the rear print can bring it up to a second
+      // card. Recheck its actual volume. Retreat along the exact viewing ray
+      // then preserves the projected clearance, even on the tall portrait card.
+      basis(chip,m);
+      ray.set((camera.position.x-center.x)/(camera.position.z-center.z),
+        (camera.position.y-center.y)/(camera.position.z-center.z),1);
+      let behind=0;
+      for(let pass=0;pass<cards.length;pass++){
+        const prior=behind;
+        for(let j=0;j<cards.length;j++)if(cards[j].active){
+          const h=live[j];rayInterval(cards[j],h);
+          if(behind>h.lo+.000001&&behind<h.hi-.000001)behind=h.lo;
+        }
+        if(behind===prior)break;
+      }
+      if(behind){const e=m.elements;e[12]+=ray.x*behind;e[13]+=ray.y*behind;e[14]+=behind;}
+    }
   }
   clearCardShards.reset=timeline=>{
-    start=timeline.start;step=timeline.viewportHeight/30;
+    start=timeline.start;width=timeline.viewportWidth;height=timeline.viewportHeight;step=height/30;
     lastTick=Math.ceil((timeline.end-start)/step);
     samples.clear();
     for(const chip of chips)for(const ranges of chip.ranges)ranges.clear();

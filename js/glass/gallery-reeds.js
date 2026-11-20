@@ -1,5 +1,5 @@
 import { ArtGlass } from './glass.js?v=card-contact';
-import { createPaneGuard, createLensPass } from './card-pane-contact.js';
+import { createPaneGuard, createLensPass, createBackDetour } from './card-pane-contact.js?v=back-outline';
 import { attachOffcut } from './pane-contact.js?v=card-contact';
 import { paneProfiles } from './fracture-profile.js';
 
@@ -46,7 +46,7 @@ export function createGlassOrbits(quality, mobile) {
       const guide=pane.type==='optical'
         ? createLensPass(mesh,mobile,(rotation,clock)=>orient(rotation,rail.speed*clock+pane.phase+.42,pane))
         : null;
-      pieces.push({mesh,rail,pane,contact,guide,guard:createPaneGuard(mesh)});
+      pieces.push({mesh,rail,pane,contact,guide,guard:createPaneGuard(mesh),detour:rail.front?createBackDetour(mesh):null});
     }
   }
   return pieces;
@@ -54,7 +54,7 @@ export function createGlassOrbits(quality, mobile) {
 
 export function poseGlassOrbits(pieces, clock, entry, view) {
   const {width,height,mobile,worldX,worldY,header,works}=view;
-  for(const {mesh,rail,pane,contact,guide,guard} of pieces) {
+  for(const {mesh,rail,pane,contact,guide,guard,detour} of pieces) {
     const angle=rail.speed*clock+pane.phase+.42;
     const sin=Math.sin(angle),cos=Math.cos(angle);
     const depth=rail.depth+rail.pitch*(.78*cos+.42*sin);
@@ -67,7 +67,8 @@ export function poseGlassOrbits(pieces, clock, entry, view) {
     const scale=rail.front?.70:1.0;
     mesh.scale.setScalar(scale*(mobile?.49:1));
     if(contact) contact(clock);
-    const pass=guide && guide(works,clock);
+    const pass=guide && guide(works,clock,view);
     guard(works,pass);
+    if(detour && detour(view,clock,pass)>0) guard(works,null);
   }
 }

@@ -1,12 +1,13 @@
 import * as T from './glass/vendor/three.module.min.js';
 import { GlassRenderer } from './glass/glass.js?v=card-contact';
 import { createFoilCard } from './cards/foil-card.js?v=card-contact';
+import { createBackClearance } from './cards/back-clearance.js';
 import { projectCardPointer } from './cards/card-pointer.js';
 import { makeLetters } from './glass/orbit-letters.js?v=card-contact';
-import { createCardShardContact } from './glass/card-shard-contact.js';
+import { createCardShardContact } from './glass/card-shard-contact.js?v=back-outline';
 import { createShardContacts } from './glass/shard-contacts.js';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=card-contact';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=back-outline';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -82,6 +83,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     scene.add(mesh);
     return {mesh,el,aspect,restMatrix:new T.Matrix4(),uv:new T.Vector2(.5,.5),printAmount:0,hover:new T.Vector3(),frontMaterial:mesh.userData.frontMaterial};
   });
+  const cardBacks=createBackClearance(camera);
   const clearCardShards=createCardShardContact(parts,works,camera,{sampleCards:sampleCardPoses,sampleShards:sampleGuides});
   const backdrop=new T.Mesh(flat,new T.ShaderMaterial({
     uniforms:{base:{value:colour('#faf8f3')},halo:{value:colour('#fffaf0')},dusk:{value:0}},
@@ -194,7 +196,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     const pos=getComputedStyle(photo).objectPosition.split(' ').map(parseFloat);
     crop(heroPhoto.material.map,r.width/r.height,photo,pos[0]/100,pos[1]/100);
     origins=measureWord();
-    const timeline={start:.24*arrival,end,viewportHeight:vh};
+    const timeline={start:.24*arrival,end,viewportWidth:vw,viewportHeight:vh};
     contacts.reset(timeline);
     clearCardShards.reset(timeline);
     force=true;wake();
@@ -439,9 +441,10 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     positionLetters(scroll,travel,reading,liveLetters);
     positionShards(scroll,reading);
     works.forEach((w,i)=>cardPose(w,i,raw,reveal));
-    if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,scroll);
+    const backGuards=cardBacks.update(works,raw,vw,vh);
+    if(shards.visible) clearCardShards(shards.material.uniforms.uPieceGlass.value,scroll,backGuards);
     poseGlassOrbits(glassOrbits,raw,ease(.10,1,travel),{
-      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works
+      width:vw,height:vh,header:headerH,mobile,worldX,worldY,works,camera,backGuards
     });
     root.style.setProperty('--label-alpha',reveal.toFixed(3));
     composer.render(scene,camera,materials,dark,true,bg);
@@ -485,16 +488,21 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   try{
     panel.prepend(canvas);root.classList.add('is-3d');document.body.classList.add('has-gallery');
     measure();
-    function alignHash(){
+    const approach=Number(query.get('approach'));
+    const entryOffset=approach>=-2 && approach<0 ? approach : 0;
+    function alignHash(offset=0){
       const hashId=location.hash.slice(1);
       const id=hashId==='xiaoguo-classroom'?'ai-notes':hashId;
       if(!id) return;
       const index=id==='works'?0:cards.findIndex(card=>card.id===id);
-      if(index>=0) scrollTo({top:first+index*beat,behavior:'instant'});
+      if(index>=0) {
+        const preview=id==='works'?0:offset;
+        scrollTo({top:first+(index+preview)*beat,behavior:'instant'});
+      }
       else if(id==='about') document.querySelector('#about').scrollIntoView({behavior:'instant'});
     }
-    alignHash();
-    listen(window,'hashchange',alignHash);
+    alignHash(entryOffset);
+    listen(window,'hashchange',()=>alignHash());
     cards.forEach((el,i)=>listen(el.querySelector('a'),'focus',()=>{
       if(Math.abs(scrollY-(first+i*beat))>.27*beat)scrollTo({top:first+i*beat,behavior:'instant'});
     }));
@@ -507,7 +515,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
     listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{force=true;wake();}});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();dispose();onUnavailable?.();});
     listen(window,'pageshow',e=>{if(e.persisted)measure();});
-    if(location.hash) requestAnimationFrame(alignHash);
+    if(location.hash) requestAnimationFrame(()=>alignHash(entryOffset));
 
   }catch(error){dispose();throw error;}
   return dispose;

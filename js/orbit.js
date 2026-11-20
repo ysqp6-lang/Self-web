@@ -22,7 +22,7 @@
     showPrints(staticMode);
     if (staticMode) return;
     try {
-      const { mountGallery } = await import('./orbit-gallery.js?v=card-contact');
+      const { mountGallery } = await import('./orbit-gallery.js?v=back-outline');
       if (id !== generation) return;
       const dispose = await mountGallery(() => id === generation, {
         frontFinish,

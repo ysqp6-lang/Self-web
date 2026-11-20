@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { convexOutline } from '../cards/back-clearance.js';
 
 // A convex support interval can prove separation even for a notched sheet.
 // First test its eight enclosing corners, then consult its actual vertices
@@ -44,7 +45,7 @@ export function createLensPass(lens,mobile,orientAt) {
   const pos=lens.geometry.attributes.position, tips=[];
   // Choose one real vertex per pass, so a change of viewing angle cannot switch
   // the attachment point from one end of an almost-flat shoulder to the other.
-  for(const [raw,upper] of [[.19,true],[3.19,false]]) {
+  for(const [raw,upper] of [[.19,true],[3.19,false],[.19,false]]) {
     const orientation=new T.Euler();
     orientAt(orientation,raw);
     relative.makeRotationFromEuler(orientation);
@@ -56,21 +57,25 @@ export function createLensPass(lens,mobile,orientAt) {
     }
     tips.push(new T.Vector3().fromBufferAttribute(pos,index));
   }
-  return (works,clock)=>{
+  return (works,clock,view)=>{
     const i=Math.round(clock);
     if(!works || i<0 || i%3!==0 || !works[i]?.mesh.visible)return null;
     const t=clock-i,enter=smooth(t,-.28,.135),leave=1-smooth(t,.245,.46);
     const blend=enter*leave;
     if(blend<=0)return null;
     const work=works[i],upper=i%2===0,rest=work.restMatrix || work.mesh.matrixWorld;
-    pass.card=work.mesh;pass.side=upper?1:-1;
+    // A narrow viewport puts the next black back over the upper work's
+    // right shoulder. Brush the opposite corner of that print on this layout.
+    const narrow=!!view && view.width/view.height<1.37;
+    const right=upper && !narrow;
+    pass.card=work.mesh;pass.side=right?1:-1;
     // Upper pieces brush the right edge, lower pieces brush the left edge
     // above the caption. Both contacts leave the artwork centre clear.
-    normal.set(upper?1:-1,0,0).transformDirection(rest);
-    anchor.set(upper?.5:-.5,upper?.14-.20*t:-.26+.12*t,0).applyMatrix4(rest);
+    normal.set(pass.side,0,0).transformDirection(rest);
+    anchor.set(.5*pass.side,upper?.14-.20*t:-.26+.12*t,0).applyMatrix4(rest);
     relative.makeRotationFromQuaternion(lens.quaternion);
     relative.scale(lens.scale);
-    extreme.copy(tips[upper?0:1]).applyMatrix4(relative);
+    extreme.copy(tips[upper?(right?0:2):1]).applyMatrix4(relative);
     const amount=(mobile?.064:.125)*Math.sin(Math.PI*smooth(t,.105,.275));
     const standOff=(mobile?.10:.16)*(1-smooth(t,-.11,.125))
       +(mobile?.19:.34)*smooth(t,.23,.34);
@@ -164,5 +169,92 @@ export function createPaneGuard(mesh) {
       if(clearance<margin)mesh.position.addScaledVector(direction,margin-clearance);
       mesh.updateMatrixWorld();
     }
+  };
+}
+
+function silhouetteBlank(geometry) {
+  // Enclose the cut edge in small boxes, including its front and back lips.
+  const {min,max}=geometry.boundingBox, bins=new Map();
+  const pos=geometry.attributes.position,v=new T.Vector3();
+  for(let i=0;i<pos.count;i++) {
+    v.fromBufferAttribute(pos,i);
+    const x=Math.min(2,Math.floor(3*(v.x-min.x)/(max.x-min.x)));
+    const y=Math.min(6,Math.floor(7*(v.y-min.y)/(max.y-min.y)));
+    const key=x+3*y;
+    if(!bins.has(key))bins.set(key,new T.Box3());
+    bins.get(key).expandByPoint(v);
+  }
+  const points=[];
+  for(const b of bins.values())for(const x of [b.min.x,b.max.x])
+    for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])points.push(new T.Vector3(x,y,z));
+  return points;
+}
+
+// As the incoming folio turns toward the viewer, bend just the nearby part
+// of the rail behind it. The glass keeps its physical size: it becomes
+// smaller in perspective, and the opaque card can truly cover its far edge.
+export function createBackDetour(mesh) {
+  const shells=[mesh,...mesh.children].map(part=>({part,corners:body(part.geometry).corners,points:silhouetteBlank(part.geometry)}));
+  const projected=Array.from({length:shells.reduce((n,s)=>n+s.points.length,0)},()=>new T.Vector2());
+  const hull=[],v=new T.Vector3(),clip=new T.Matrix4(),matrix=new T.Matrix4();
+  function separation(edges,card) {
+    let best=-Infinity;
+    for(let i=0;i<edges.length;i++){
+      const a=edges[i],b=edges[(i+1)%edges.length];
+      const nX=b.y-a.y,nY=a.x-b.x,length=Math.hypot(nX,nY);
+      if(length<.01)continue;
+      const x=nX/length,y=nY/length;
+      let glassLo=Infinity,glassHi=-Infinity,cardLo=Infinity,cardHi=-Infinity;
+      for(const p of hull){const s=p.x*x+p.y*y;glassLo=Math.min(glassLo,s);glassHi=Math.max(glassHi,s);}
+      for(const p of card){const s=p.x*x+p.y*y;cardLo=Math.min(cardLo,s);cardHi=Math.max(cardHi,s);}
+      best=Math.max(best,glassLo-cardHi,cardLo-glassHi);
+    }
+    return best;
+  }
+  return (view,clock,pass)=>{
+    const {camera,backGuards,width,height,mobile}=view;
+    if(!camera||!backGuards?.length)return 0;
+    mesh.updateMatrixWorld();
+    const margin=mobile?5:9;
+    const offset=clock-Math.round(clock);
+    const dock=pass?smooth(offset,-.13,.11)*(1-smooth(offset,.23,.29)):0;
+    const lead=Math.max(50,Math.min(width,height)*.20)*(1-dock)+8*dock;
+    clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    for(const s of shells){
+      matrix.multiplyMatrices(clip,s.part.matrixWorld);
+      for(const p of s.corners){
+        v.copy(p).applyMatrix4(matrix);
+        const x=(1+v.x)*width*.5,y=(1-v.y)*height*.5;
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      }
+    }
+    const far=b=>Math.max(left-b.right,b.left-right,top-b.bottom,b.top-bottom)>margin+lead;
+    if(backGuards.every(far))return 0;
+    let used=0,nearest=-Infinity;
+    for(const s of shells){
+      matrix.multiplyMatrices(clip,s.part.matrixWorld);
+      const e=s.part.matrixWorld.elements;
+      for(const p of s.points){
+        nearest=Math.max(nearest,e[2]*p.x+e[6]*p.y+e[10]*p.z+e[14]);
+        v.copy(p).applyMatrix4(matrix);projected[used++].set((1+v.x)*width*.5,(1-v.y)*height*.5);
+      }
+    }
+    convexOutline(projected,hull);
+    let retreat=0;
+    for(const back of backGuards){
+      const depth=nearest-back.farZ+.05;
+      if(depth<=0 || far(back))continue;
+      const gap=Math.max(separation(hull,back.hull),separation(back.hull,back.hull));
+      const bend=(1-smooth(gap,margin,margin+lead))*back.weight;
+      retreat=Math.max(retreat,bend*depth);
+    }
+    if(retreat<=0)return 0;
+    // Follow the camera ray through the pivot. Pulling straight back along
+    // world Z would spuriously drag a piece diagonally across the gold rim.
+    const t=retreat/(camera.position.z-mesh.position.z);
+    mesh.position.addScaledVector(v.subVectors(mesh.position,camera.position),t);
+    mesh.updateMatrixWorld();
+    return retreat;
   };
 }
