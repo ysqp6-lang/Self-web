@@ -3,15 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>页面不存在 · Kysoul</title>
-    <meta name="robots" content="noindex, follow">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
-    <!-- 404 可能由任意深度的地址触发，这里一律用根绝对路径 -->
+    <title>找不到页面 · Kysoul</title>
+    <meta name="description" content="这个地址没有内容。">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#faf8f3">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Kysoul">
+    <meta property="og:title" content="找不到页面 · Kysoul">
+    <meta property="og:description" content="这个地址没有内容。">
+    <meta property="og:url" content="https://kysoul.me/404.html">
+    <meta property="og:image" content="https://kysoul.me/assets/photos/kysoul-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon/favicon-16x16.png">
     <link rel="shortcut icon" href="/assets/favicon/favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/favicon/site.webmanifest">
+
+    <link rel="preload" href="/fonts/Blanquotey.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="/css/tokens.css">
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/page.css">
@@ -21,10 +35,9 @@
         <div class="shell header-inner">
             <a class="wordmark" href="/index.html">Kysoul</a>
             <nav class="site-nav" aria-label="主导航">
-                <a href="/about.html">About</a>
-                <a href="/resume.html">Resume</a>
-                <a href="/work.html">Work</a>
-                <a href="/contact.html">Contact</a>
+                <a href="/index.html#works">作品</a>
+                <a href="/index.html#about">关于</a>
+                <a href="mailto:1613609692@qq.com">写信</a>
             </nav>
         </div>
     </header>
@@ -35,25 +48,28 @@
                 <p class="code">404</p>
                 <h1>这个地址没有内容</h1>
                 <p>
-                    页面可能被移动过，或者链接本身写错了。旧版的 <code>/about.html</code>、
-                    <code>/resume.html</code>、<code>/work.html</code>、<code>/contact.html</code> 都还在原来的位置。
+                    网站已经改成一本作品集，原来的 About、Resume、Contact 页面不再单独存在。
+                    作品都在首页。
                 </p>
                 <div class="link-row">
                     <a class="btn" href="/index.html">回到首页</a>
-                    <a class="btn btn--ghost" href="/contact.html">联系我</a>
+                    <a class="btn btn--ghost" href="/index.html#works">看作品</a>
                 </div>
             </div>
         </div>
     </main>
 
     <footer class="site-footer">
-        <div class="shell footer-inner">
-            <p>© 2026 Kysoul · 杨添富</p>
-            <ul class="footer-links">
-                <li><a href="/index.html">Home</a></li>
-                <li><a href="/work.html">Work</a></li>
-                <li><a href="/resume.html">Resume</a></li>
-            </ul>
+        <div class="shell">
+            <p class="kicker">写信给我</p>
+            <a class="footer-mail" href="mailto:1613609692@qq.com">1613609692@qq.com</a>
+            <div class="footer-base">
+                <p>© 2026 Kysoul · 杨添富</p>
+                <ul class="footer-links">
+                    <li><a href="/index.html#works">作品</a></li>
+                    <li><a href="/index.html#about">关于</a></li>
+                </ul>
+            </div>
         </div>
     </footer>
 </body>

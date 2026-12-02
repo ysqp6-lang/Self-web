@@ -1,9 +1,8 @@
 # robots.txt —— Kysoul
-# 公开站点，允许抓取；404 页与打印页不需要被索引。
+# 公开站点，允许抓取；404 页不需要被索引。
 User-agent: *
 Allow: /
 Disallow: /404.html
-Disallow: /resume-print.html
 # 2025 版首页存档（仅作展示，不与现行内容竞争索引）
 Disallow: /legacy/
 
