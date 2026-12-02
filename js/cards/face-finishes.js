@@ -184,11 +184,59 @@ const holo = `
     return mixed * mixed;
   }`;
 
+// The default print: a clear coat and one foil hairline. The artwork keeps its
+// own colours. Light only appears where the card turns towards the lamp, at
+// grazing angles, or under the pointer, and it is added on top of the ink the
+// way glare sits on a varnished print.
+const gloss = `
+  uniform vec3 foilPointer;
+  uniform float holoStrength;
+
+  vec3 pearl(float phase) {
+    return .64 + .36 * cos(6.283185 * (phase + vec3(.02, .36, .68)));
+  }
+  float trimDistance(vec2 p, vec2 halfSize, float radius) {
+    vec2 q = abs(p) - halfSize + radius;
+    return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - radius;
+  }
+  vec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) {
+    float shortEdge = min(paperAspect, 1.);
+    float slide = dot(gaze, vec2(.77, -.52));
+    // Position across the card along the lamp's diagonal, -1 to 1 at any format.
+    float across = dot(p, vec2(.78, -.62)) / (.39 * paperAspect + .31) * (slide < 0. ? -1. : 1.);
+    // The reflection waits beyond one corner and crosses the card as it tilts.
+    float travel = across - (1.62 - 4.6 * abs(slide));
+    float band = exp(-travel * travel * 16.);
+    float core = exp(-travel * travel * 150.);
+    float grazing = 1. - sqrt(max(0., 1. - dot(gaze, gaze)));
+    float amount = holoStrength * (.020 * band + .075 * core) + .30 * grazing * grazing * grazing;
+
+    vec2 delta = (paperUV - foilPointer.xy) * vec2(paperAspect, 1.);
+    float d2 = dot(delta, delta);
+    amount += holoStrength * foilPointer.z * (.085 * exp(-d2 * 90.) + .040 * exp(-d2 * 11.));
+
+    vec3 lamp = mix(vec3(1., .972, .93), pearl(.9 * across + 1.3 * slide + .12), .30 * (band - core));
+    vec3 color = 1. - (1. - ink) * (1. - lamp * amount);
+
+    // A hairline stamped parallel to the trim. It stays a fixed number of
+    // screen pixels wide and fades out before a distant card can alias.
+    float inset = .036 * shortEdge;
+    float line = trimDistance(p, vec2(paperAspect, 1.) * .5 - inset, max(.004, .062 * shortEdge - inset));
+    float pixel = fwidth(line);
+    float halfWidth = max(.0011, .62 * pixel);
+    float stamped = (1. - smoothstep(halfWidth, halfWidth + pixel, abs(line))) * (1. - smoothstep(.007, .017, pixel));
+    float flash = .5 + .5 * cos(6.283185 * (.8 * across + 1.7 * slide + .15));
+    float tone = .30 + .26 * flash + .44 * max(band, .7 * foilPointer.z * exp(-d2 * 14.));
+    vec3 metal = mix(vec3(.80, .82, .86), pearl(.6 * across + slide + .4), .34) * tone;
+    return printFoil(color, metal, stamped * .82);
+  }`;
+
 function finishLayers(source, expression) {
   return source + '\nvec3 finishPrint(vec3 ink, vec2 p, vec2 gaze) { return ' + expression + '; }';
 }
 
 const finishes = new Map([
+  ['gloss', gloss],
   ['satin', satin],
   ['orbit', orbit],
   ['ribbon', finishLayers(ribbon, 'stampRibbon(ink, p, gaze)')],
@@ -202,7 +250,7 @@ export function applyFaceFinish(material, finish, aspect, dieUniforms, holoStren
   const layered = finish === 'holo-ribbon';
   // Let more of the printed artwork show through the full-card foil under the corner stamp.
   const foilStrength = Math.min(1, Math.max(0, holoStrength)) * (layered ? 0.72 : 1);
-  const pointer = finish === 'holo' || layered ? {x: .5, y: .5, z: 0} : null;
+  const pointer = finish === 'holo' || finish === 'gloss' || layered ? {x: .5, y: .5, z: 0} : null;
   material.customProgramCacheKey = () => 'kysoul-face-' + finish;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paperAspect = {value: aspect};

@@ -1,0 +1,92 @@
+/* 作品卡面印版：每个 .plate 都按成品像素排版，页面只负责把它们缩小排成一张对照表。
+   加上 ?plate=<id> 时只留下那一张，原始尺寸贴着左上角，供 tools/print-card-faces.mjs 拍摄。 */
+@font-face {
+  font-family: "Blanquotey";
+  src: url("../../fonts/Blanquotey.woff") format("woff");
+  font-weight: 100 400;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #eeede6;
+  color: #1a1917;
+  font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+}
+.top { max-width: 1180px; margin: 0 auto; padding: 40px 32px 8px; }
+.wordmark { font: 26px/1 "Blanquotey", serif; color: inherit; text-decoration: none; }
+.top h1 { margin: 36px 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.top p { max-width: 46em; margin: 0; color: #5d5850; }
+code { font: .9em ui-monospace, Menlo, monospace; background: #e2e0d6; padding: .1em .35em; border-radius: 3px; }
+
+.sheet {
+  --fit: .36;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 32px 80px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 40px;
+  align-items: end;
+}
+figure { margin: 0; }
+figcaption { margin-top: 10px; font-size: 13px; color: #5d5850; }
+figcaption b { font: 17px/1 "Blanquotey", serif; color: #1a1917; margin-right: .5em; }
+/* .frame 占缩小后的位置，.plate 保持原始像素再整体缩放，画面和成品逐像素一致 */
+.frame { width: calc(var(--w) * var(--fit) * 1px); height: calc(var(--h) * var(--fit) * 1px); }
+.frame .plate { transform: scale(var(--fit)); transform-origin: 0 0; border-radius: 56px; }
+
+.plate {
+  position: relative;
+  overflow: hidden;
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  background: #000;
+}
+.plate > canvas, .plate > img { position: absolute; display: block; max-width: none; }
+.plate > canvas { inset: 0; }
+
+body.print { background: #000; overflow: hidden; }
+body.print .top, body.print figcaption, body.print figure:not(.on) { display: none; }
+body.print .sheet { display: block; max-width: none; padding: 0; }
+body.print .frame { width: auto; height: auto; }
+body.print .frame .plate { transform: none; border-radius: 0; }
+
+/* 03 · 2025 版封面：旧站加载动画开场的那片天色，上面平放一张旧封面的实拍 */
+#legacy { background: linear-gradient(180deg, #6888c2 0%, #7c9acb 46%, #a3bada 100%); }
+#legacy .print {
+  left: 200px; top: 125px; width: 1040px; height: 650px;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(22, 34, 72, .16), 0 26px 46px -18px rgba(22, 34, 72, .42), 0 70px 110px -50px rgba(22, 34, 72, .5);
+}
+
+/* 04 · 富士山：整幅照片只裁成卡片的比例，雪翼留在顶上 */
+#fuji > img { left: -429px; top: -20px; width: 2451px; height: 840px; }
+
+/* 05 · KyFold：三枚配色的折面 K，蓝色那枚居中 */
+#color-studio > img { inset: 0; width: 1440px; height: 900px; }
+
+/* 06 · KyRemote：界面自己的极光底色铺满卡面，手机正放在中间 */
+#kyremote {
+  background:
+    radial-gradient(760px 620px at 6% 4%, #bdeedd 0%, rgba(189, 238, 221, 0) 70%),
+    radial-gradient(700px 760px at 100% 34%, #d6c6f3 0%, rgba(214, 198, 243, 0) 72%),
+    radial-gradient(760px 700px at 0% 78%, #f7cfe3 0%, rgba(247, 207, 227, 0) 70%),
+    radial-gradient(820px 720px at 96% 100%, #bfd5fa 0%, rgba(191, 213, 250, 0) 72%),
+    #e3e7f3;
+}
+#kyremote .phone {
+  position: absolute;
+  left: 152px; top: 222px; width: 596px; height: 996px;
+  padding: 18px;
+  border-radius: 92px;
+  background: linear-gradient(160deg, #2b2d37, #101116 38%, #1b1c23);
+  box-shadow: 0 2px 4px rgba(52, 44, 96, .2), 0 40px 70px -26px rgba(52, 44, 96, .5), 0 110px 150px -70px rgba(52, 44, 96, .55);
+}
+#kyremote .phone img { display: block; width: 560px; height: 960px; border-radius: 74px; object-fit: cover; }
+
+/* 07 · AI 随记：拉近到那张被识别出来的提问卡，调高一点亮度和饱和度，缩小以后还认得出 */
+#ai-notes > img {
+  left: -25px; top: -99px; width: 1788px; height: 1117px;
+  filter: brightness(1.12) contrast(1.05) saturate(1.2);
+}

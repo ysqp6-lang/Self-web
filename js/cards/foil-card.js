@@ -1,6 +1,6 @@
 import * as T from '../glass/vendor/three.module.min.js';
 import { glyphOutlines } from '../glass/glyph-cuts.js';
-import { applyFaceFinish, ribbonPlateShader } from './face-finishes.js?v=soft-foil';
+import { applyFaceFinish, ribbonPlateShader } from './face-finishes.js?v=plates';
 
 const TAU = Math.PI * 2;
 const library = new Map();

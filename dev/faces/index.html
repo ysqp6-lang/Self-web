@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#eeede6">
+<title>作品卡面印版 · Kysoul</title>
+<link rel="icon" href="../../assets/favicon/favicon-32x32.png"><link rel="stylesheet" href="faces.css">
+</head>
+<body>
+<header class="top">
+  <a class="wordmark" href="../../" aria-label="返回 Kysoul 首页">Kysoul</a>
+  <h1>作品卡面印版</h1>
+  <p>八张卡面都在这一页按原始像素排好，再由 <code>node tools/print-card-faces.mjs</code> 逐张拍成
+     <code>assets/exhibits/</code> 与 <code>assets/cards/finished/</code>。规则只有三条：一张卡一个主体；
+     卡面上不放字（编号与名称在卡片下方的说明和卡背上）；工艺交给渲染时的清漆与烫线，不印进画面。</p>
+</header>
+<main class="sheet">
+  <figure><div class="frame"><section class="plate" id="eclipse" data-w="1440" data-h="900"><canvas width="1440" height="900"></canvas></section></div><figcaption><b>01</b> 日食加载动画 · 1440 × 900</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="vortex" data-w="1440" data-h="900"><canvas width="1440" height="900"></canvas></section></div><figcaption><b>02</b> 涡流像素化着色器 · 1440 × 900</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="legacy" data-w="1440" data-h="900"><img class="print" src="../../assets/works/legacy-cover.webp" alt=""></section></div><figcaption><b>03</b> 2025 版封面 · 1440 × 900</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="fuji" data-w="1624" data-h="800"><img src="../../assets/photos/fujim-2400.jpg" alt=""></section></div><figcaption><b>04</b> 富士山 · 1624 × 800</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="color-studio" data-w="1440" data-h="900"><img src="../../assets/works/color-studio.webp" alt=""></section></div><figcaption><b>05</b> KyFold Color Studio · 1440 × 900</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="kyremote" data-w="900" data-h="1440"><div class="phone"><img src="../../assets/works/kyremote-interface.webp" alt=""></div></section></div><figcaption><b>06</b> KyRemote · 900 × 1440</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="ai-notes" data-w="1440" data-h="900"><img src="../../assets/works/ai-notes.webp" alt=""></section></div><figcaption><b>07</b> AI 随记 · 1440 × 900</figcaption></figure>
+  <figure><div class="frame"><section class="plate" id="kydecision" data-w="1440" data-h="900"><canvas width="1440" height="900"></canvas></section></div><figcaption><b>08</b> Kev &amp; Laya · 1440 × 900</figcaption></figure>
+</main>
+<script type="module" src="faces.js"></script>
+</body>
+</html>
