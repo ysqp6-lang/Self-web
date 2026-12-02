@@ -480,7 +480,19 @@ export class GlassRenderer {
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `uniform sampler2D uMap; uniform bool uDisplay,uFilmic; varying vec2 vUv;
         #include <tonemapping_pars_fragment>
-        void main(){ vec4 c=texture2D(uMap,vUv); if(uDisplay){if(uFilmic)c.rgb=ACESFilmicToneMapping(c.rgb); c=sRGBTransferOETF(c);} gl_FragColor=c; }`,
+        void main(){
+          vec4 c=texture2D(uMap,vUv);
+          if(uDisplay){
+            // Scene edges are premultiplied by coverage. Encode straight colour,
+            // then premultiply again, or partly covered texels come out too bright.
+            float a=c.a;
+            if(a>0.) c.rgb/=a;
+            if(uFilmic) c.rgb=ACESFilmicToneMapping(c.rgb);
+            c=sRGBTransferOETF(c);
+            c.rgb*=a;
+          }
+          gl_FragColor=c;
+        }`,
     });
     if(this.filteredDepth) this.depthMaterial=new THREE.ShaderMaterial({
       depthTest:false,depthWrite:false,toneMapped:false,

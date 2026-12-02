@@ -1,14 +1,15 @@
 import * as T from './glass/vendor/three.module.min.js';
-import { GlassRenderer } from './glass/glass.js?v=card-contact';
-import { createFoilCard } from './cards/foil-card.js?v=card-contact';
+import { GlassRenderer } from './glass/glass.js?v=dial';
+import { createFoilCard } from './cards/foil-card.js?v=plates';
 import { projectCardPointer } from './cards/card-pointer.js';
-import { makeLetters } from './glass/orbit-letters.js?v=free-glass';
+import { createProgress } from './gallery-progress.js?v=dial';
+import { makeLetters } from './glass/orbit-letters.js?v=dial';
 import { createCardShardContact } from './glass/card-shard-contact.js?v=free-glass';
 import { createShardContacts } from './glass/shard-contacts.js?v=free-glass';
 import { createPaddleContacts } from './glass/paddle-contacts.js?v=free-glass';
 import { createSwipeBody, kickSwipe, stepSwipe, applySwipe, resetSwipe } from './glass/swipe-motion.js?v=free-glass';
 
-import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=free-glass';
+import { createGlassOrbits, poseGlassOrbits } from './glass/gallery-reeds.js?v=dial';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const ease = (a,b,x) => smoothstep(x,a,b);
@@ -18,7 +19,7 @@ const wallDepth = -10.2;
 const height = 2*eye*Math.tan(34*Math.PI/360);
 const colour = hex => new T.Color(hex);
 
-export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavailable}={}) {
+export async function mountGallery(current,{frontFinish='gloss',onUnavailable}={}) {
   const root=document.querySelector('[data-orbit]'), stage=document.querySelector('[data-vortex]');
   const panel=root.querySelector('.orbit-scene'), title=stage.querySelector('h1'), header=document.querySelector('.site-header');
   const cards=[...root.querySelectorAll('.card')], photo=stage.querySelector('img');
@@ -149,7 +150,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   let orbitTime=0,orbitRunning=false,idleTimer=0,lastSceneScroll=NaN,wasSettling=false;
   const picker=new T.Raycaster(), mouse=new T.Vector2(), hitUV=new T.Vector2(), lightUV=new T.Vector2();
   const pointerTarget=new T.Vector3(), rest=new T.Vector3();
-  let pointedWork=null,pointedPrint=null;
+  let pointedWork=null,pointedPrint=null,progress=null;
 
   // Back-facing previews have no live links. Pick their rounded footprint
   // without putting a clickable rectangle over the scene.
@@ -470,12 +471,14 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
       const z=wallDepth,boundary=Math.max(0,start-scroll);
       backdrop.visible=boundary<vh;
       backdrop.scale.set(W*atDepth(z)*2.2,height*atDepth(z)*2.2,1);
-      backdrop.position.set(0,worldY(boundary,z)-backdrop.scale.y/2,z);
+      // Tuck the wall's top edge behind the cover photograph so no row is left uncovered.
+      backdrop.position.set(0,worldY(boundary-(boundary>0?4:0),z)-backdrop.scale.y/2,z);
       black.color.copy(sideColor).multiplyScalar(ease(.05,.45,travel));
       kInk.uniforms.reveal.value=ease(.020,.82,travel);
       positionLetters(scroll,travel,reading,liveLetters);
       works.forEach((w,i)=>cardPose(w,i,raw,reveal));
       root.style.setProperty('--label-alpha',reveal.toFixed(3));
+      progress?.update(raw,reveal);
     }
     positionShards(scroll,reading,dt);
     if(now!==undefined){
@@ -532,7 +535,7 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   function dispose(){
     if(disposed)return;disposed=true;clearTimeout(idleTimer);resetPaddle();cancelAnimationFrame(raf);offs.forEach(f=>f());
     root.classList.remove('is-3d');panel.classList.remove('is-off');stage.classList.remove('k-out');
-    document.body.classList.remove('has-gallery');canvas.remove();
+    document.body.classList.remove('has-gallery');canvas.remove();progress?.dispose();
     for(const el of [root,root.querySelector('.orbit-anchor'),...cards])el.removeAttribute('style');
     cards.forEach(el=>el.classList.remove('in-reach'));
     for(const key of ['--gallery-bg','--gallery-header','--gallery-rule','--gallery-ink']) document.body.style.removeProperty(key);
@@ -544,6 +547,11 @@ export async function mountGallery(current,{frontFinish='holo-ribbon',onUnavaila
   }
   try{
     panel.prepend(canvas);root.classList.add('is-3d');document.body.classList.add('has-gallery');
+    // The eclipse dial replaces the old text label. A tick jumps the way keyboard focus does.
+    progress=createProgress(panel,cards,index=>{
+      resetPaddle();force=true;
+      scrollTo({top:first+index*beat,behavior:'instant'});
+    });
     measure();
     const approach=Number(query.get('approach'));
     const entryOffset=approach>=-2 && approach<0 ? approach : 0;

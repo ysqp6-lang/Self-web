@@ -295,7 +295,7 @@
                 schedule();
             }
             toggle.textContent = "关闭涡流";
-            if (status) status.textContent = "涡流运行中 · 在画面上移动指针（或手指）即可推动像素。";
+            if (status) status.textContent = "";
         }
 
         function stop() {
@@ -314,7 +314,7 @@
                 stage._vortexObserver = null;
             }
             toggle.textContent = "开启涡流";
-            if (status) status.textContent = "涡流已关闭 —— 静态照片表示的就是它最终铺满的样子。";
+            if (status) status.textContent = "";
         }
 
         function showNotice(text) {

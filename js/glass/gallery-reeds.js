@@ -1,6 +1,6 @@
-import { ArtGlass } from './glass.js?v=card-contact';
+import { ArtGlass } from './glass.js?v=dial';
 import { createPaneGuard } from './card-pane-contact.js?v=free-glass';
-import { attachOffcut } from './pane-contact.js?v=free-glass';
+import { attachOffcut } from './pane-contact.js?v=dial';
 import { createSwipeBody, applySwipe } from './swipe-motion.js?v=free-glass';
 import { paneProfiles } from './fracture-profile.js';
 

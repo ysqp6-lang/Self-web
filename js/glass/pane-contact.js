@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { ArtGlass } from './glass.js?v=card-contact';
+import { ArtGlass } from './glass.js?v=dial';
 
 const turn = 2 * Math.PI;
 const pace = 1.78;

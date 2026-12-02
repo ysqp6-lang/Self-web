@@ -1,11 +1,11 @@
 // The authored cover and the linked work grid are ready before the gallery loads.
 (() => {
   const face = new URLSearchParams(location.search).get('studyFace');
-  const frontFinish = ['plain','satin','orbit','ribbon','holo'].includes(face) ? face : 'holo-ribbon';
+  const frontFinish = ['plain','satin','orbit','ribbon','holo','holo-ribbon'].includes(face) ? face : 'gloss';
   document.documentElement.classList.toggle('ribbon-only', frontFinish === 'ribbon');
   const staticPrints = document.querySelectorAll('.card-media picture > source');
   function showPrints(staticMode) {
-    const media = staticMode && frontFinish === 'holo-ribbon' ? 'all' : 'not all';
+    const media = staticMode && frontFinish === 'gloss' ? 'all' : 'not all';
     for (const source of staticPrints) source.media = media;
   }
   for (const source of staticPrints) {
@@ -22,7 +22,7 @@
     showPrints(staticMode);
     if (staticMode) return;
     try {
-      const { mountGallery } = await import('./orbit-gallery.js?v=free-glass');
+      const { mountGallery } = await import('./orbit-gallery.js?v=dial');
       if (id !== generation) return;
       const dispose = await mountGallery(() => id === generation, {
         frontFinish,

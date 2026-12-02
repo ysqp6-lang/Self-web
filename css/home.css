@@ -104,16 +104,6 @@
 
 .cover-stage.is-live canvas { visibility: visible; }
 
-.cover-caption {
-    padding-top: var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--ink-muted);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
 @media (max-width: 48rem) {
     .home-intro { grid-template-columns: minmax(0, 1fr); }
     .home-intro .where {
@@ -237,7 +227,7 @@ html.ribbon-only .orbit:not(.is-3d) .card--portrait .card-media::after { width: 
 
 .card > a:hover h3 { color: var(--accent-ink); }
 
-.orbit-label { display: none; }
+.orbit-dial { display: none; }
 
 @media (max-width: 40rem) {
     .orbit-list { grid-template-columns: minmax(0, 1fr); }
@@ -268,18 +258,43 @@ html.ribbon-only .orbit:not(.is-3d) .card--portrait .card-media::after { width: 
 .is-3d .card h3 { color:inherit; font-size:clamp(16px,1.5vw,24px); font-weight:500; }
 .is-3d .card .kind { margin-top:3px; color:inherit; opacity:.78; font-size:clamp(11px,.85vw,14px); }
 .is-3d .card>a:focus-visible { outline:2px solid currentColor; outline-offset:5px; }
-.is-3d .orbit-label {
-    position:absolute; bottom:clamp(20px,3.7vh,45px); left:0; width:100%;
-    display:block; opacity:var(--label-alpha,0); pointer-events:none;
+/* 进度盘（js/gallery-progress.js）：滚动进度就是一场日食。月亮从右上角切进朱红色的太阳，
+   看到最后一件作品时正好食甚、露出日冕。外圈八个刻度各是一件作品，可以点。 */
+.is-3d .orbit-dial {
+    position:absolute; bottom:clamp(14px,3vh,36px);
+    right:max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+    display:flex; align-items:center; gap:14px;
+    opacity:var(--label-alpha,0); pointer-events:none;
 }
-.is-3d .orbit-label p { display:flex; justify-content:space-between; color:inherit; }
+.is-3d .orbit-dial.is-on { pointer-events:auto; }
+.orbit-dial svg { display:block; width:clamp(64px,5.6vw,80px); height:auto; overflow:visible; }
+.orbit-dial .sun { fill:var(--accent); }
+.orbit-dial .corona { opacity:0; }
+.orbit-dial a { color:inherit; cursor:pointer; outline:none; }
+.orbit-dial .hit { fill:transparent; }
+.orbit-dial .tick {
+    stroke:currentColor; stroke-width:1.8; stroke-linecap:round; opacity:.3;
+    transform-box:fill-box; transform-origin:50% 100%;
+    transition:transform var(--duration-2) var(--ease-out), opacity var(--duration-2) var(--ease-out), stroke var(--duration-2) var(--ease-out);
+}
+.orbit-dial .is-past .tick { opacity:.78; }
+.orbit-dial .is-current .tick { stroke:var(--accent); opacity:1; transform:scaleY(1.9); }
+.orbit-dial a:hover .tick, .orbit-dial a:focus-visible .tick { opacity:1; transform:scaleY(1.9); }
+.orbit-dial a:focus-visible .tick { stroke-width:3; }
+.dial-name {
+    font-size:var(--text-sm); letter-spacing:.04em; white-space:nowrap;
+    opacity:0; transform:translateX(6px); pointer-events:none;
+    transition:opacity var(--duration-2) var(--ease-out), transform var(--duration-2) var(--ease-out);
+}
+.orbit-dial.has-name .dial-name { opacity:.9; transform:none; }
 .page-home.has-gallery .site-header {
     background:var(--gallery-header,#ffffffed); border-color:var(--gallery-rule,var(--line));
     --ink:var(--gallery-ink,#242328);
 }
 .page-home.has-gallery .site-nav a {color:var(--gallery-ink,#242328);}
 @media (max-width:700px) {
-    .is-3d .orbit-label { bottom:18px; }
+    .is-3d .orbit-dial { right:14px; bottom:12px; }
+    .dial-name { display:none; }
     .is-3d .card h3 { font-size:16px; }
 }
 /* ---------- 关于：夜色整屏，接着页脚 ---------- */

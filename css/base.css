@@ -208,12 +208,6 @@ a:hover { text-decoration-color: currentColor; }
 
 .site-footer :focus-visible { outline-color: var(--accent); }
 
-.footer-note {
-    margin-top: var(--space-5);
-    max-width: 36ch;
-    opacity: .7;
-}
-
 .footer-base {
     margin-top: clamp(var(--space-7), 9vh, var(--space-9));
     padding-top: var(--space-4);

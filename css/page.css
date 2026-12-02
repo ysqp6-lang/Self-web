@@ -85,12 +85,6 @@
     object-fit: cover;
 }
 
-.photo-full figcaption {
-    padding-top: var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--ink-muted);
-}
-
 @media (max-width: 48rem) {
     /* 窄屏：全景横着看只剩一条缝，改成可以左右拖动的长卷 */
     .photo-full .scroller {

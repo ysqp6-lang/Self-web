@@ -154,8 +154,6 @@
             stage.classList.add("is-live");
             if (!ready) {
                 ready = true;
-                var hint = document.querySelector("[data-vortex-hint]");
-                if (hint) hint.hidden = false;
                 intro();
             }
         }
